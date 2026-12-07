@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+import { GAME_STATES, PLAYER_X, STRIKE_ZONE, TOTAL_LEVELS } from '../src/core/constants.js';
+import { GameEngine } from '../src/core/gameEngine.js';
+import { ProgressionStore, createMemoryStorage } from '../src/core/storage.js';
+import { evaluateTimingWindow } from '../src/systems/combatSystem.js';
+
+/**
+ * Full 15-level campaign simulation with a hazard-aware timed-punch bot.
+ * Verifies every level is genuinely winnable within its timeLimit and HP budget.
+ */
+test('All 15 levels are completable end-to-end with timed punches and hazard discipline', () => {
+  const store = new ProgressionStore(createMemoryStorage());
+  const engine = new GameEngine({ store });
+
+  for (let lvl = 1; lvl <= TOTAL_LEVELS; lvl++) {
+    assert.equal(engine.startLevel(lvl), true, `Level ${lvl} should be unlocked & startable`);
+
+    let ticks = 0;
+    const maxTicks = 12000; // up to 200 simulated seconds
+
+    while (engine.state === GAME_STATES.PLAYING && ticks < maxTicks) {
+      ticks += 1;
+
+      const targets = [];
+      const boss = engine.boss;
+      if (boss && boss.isAlive() && boss.isChargingInLane()) {
+        const bDist = boss.getDistanceToPlayer();
+        const blocked = engine.hazards.some((h) => h.blocksPunch(boss.lane));
+        if (!blocked && evaluateTimingWindow(bDist)) {
+          targets.push({ lane: boss.lane, dist: bDist });
+        }
+      }
+
+      for (const e of engine.enemies) {
+        if (!e.isAlive() || !e.canBePunchedCleanly()) continue;
+        const dist = e.getDistanceToPlayer();
+        if (!evaluateTimingWindow(dist)) continue;
+        if (engine.hazards.some((h) => h.blocksPunch(e.lane))) continue;
+        targets.push({ lane: e.lane, dist });
+      }
+
+      targets.sort((a, b) => a.dist - b.dist);
+      if (targets.length > 0 && engine.player.isIdle()) {
+        engine.punch(targets[0].lane);
+      }
+
+      engine.update(1 / 60);
+    }
+
+    const expectedEnd = lvl === TOTAL_LEVELS ? GAME_STATES.VICTORY : GAME_STATES.LEVEL_COMPLETE;
+    assert.equal(
+      engine.state,
+      expectedEnd,
+      `Level ${lvl} ended in ${engine.state} (${engine.run.failReason}) instead of ${expectedEnd} (defeated=${engine.run.defeatedCount}, hp=${engine.run.hp}, time=${engine.run.timeRemaining.toFixed(2)})`
+    );
+    assert.ok(engine.run.score > 0, `Level ${lvl} should award positive score`);
+    assert.equal(store.isLevelCompleted(lvl), true, `Level ${lvl} must be marked completed`);
+  }
+});
+
+test('Pause freezes simulation timers and Restart preserves permanent unlocked levels', () => {
+  const store = new ProgressionStore(createMemoryStorage());
+  store.recordLevelWin(1, 1500);
+  const engine = new GameEngine({ store });
+
+  assert.equal(engine.startLevel(2), true);
+  engine.update(0.5);
+  const timeBeforePause = engine.run.timeRemaining;
+
+  assert.equal(engine.pause(), true);
+  assert.equal(engine.state, GAME_STATES.PAUSED);
+  engine.update(2.0);
+  assert.equal(engine.run.timeRemaining, timeBeforePause);
+
+  assert.equal(engine.resume(), true);
+  assert.equal(engine.state, GAME_STATES.PLAYING);
+
+  // Simulate Game Over on Level 2, then Restart -> Level 2 remains unlocked and Level 1 stays completed
+  engine.failCurrentLevel('TIME EXPIRED');
+  assert.equal(engine.state, GAME_STATES.GAME_OVER);
+  assert.equal(engine.restartLevel(), true);
+  assert.equal(engine.state, GAME_STATES.PLAYING);
+  assert.equal(store.isLevelCompleted(1), true);
+  assert.equal(store.isLevelUnlocked(2), true);
+  assert.equal(store.isLevelUnlocked(3), false);
+});
+
+test('Core constants sanity: player center and strike zone geometry are non-overlapping', () => {
+  assert.ok(PLAYER_X > STRIKE_ZONE.GOOD_MAX);
+  assert.ok(STRIKE_ZONE.MIN_DIST < STRIKE_ZONE.GOOD_MIN);
+  assert.ok(STRIKE_ZONE.PERFECT_CENTER - STRIKE_ZONE.PERFECT_HALF >= STRIKE_ZONE.GOOD_MIN);
+  assert.ok(STRIKE_ZONE.PERFECT_CENTER + STRIKE_ZONE.PERFECT_HALF <= STRIKE_ZONE.GOOD_MAX);
+});
+
+test('All DOM IDs referenced by main.js and uiManager.js exist in index.html', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const files = ['../src/main.js', '../src/ui/uiManager.js'];
+  const ids = new Set();
+
+  for (const rel of files) {
+    const src = fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
+    for (const match of src.matchAll(/(?:getElementById|click)\(['"]([a-zA-Z0-9_-]+)['"]/g)) {
+      ids.add(match[1]);
+    }
+  }
+
+  assert.ok(ids.size >= 25);
+  for (const id of ids) {
+    assert.ok(html.includes(`id="${id}"`), `Missing DOM element id="${id}" in index.html`);
+  }
+});

@@ -361,9 +361,9 @@ export class GameEngine {
           this.addFloatingText(`PHASE ${this.boss.phase}!`, PLAYER_X, 120, PALETTE.MAGENTA);
           this.vfx.addShake(11);
           if (this.boss.phase === 2 && this.hazards.length < 2) {
-            this.hazards.push(...createHazards([{ type: 'arcGate', lane: LANES.LEFT, period: 3.4, activeDuration: 0.85, phaseOffset: 1.5 }]));
+            this.hazards.push(...createHazards([{ type: 'arcGate', lane: LANES.LEFT, period: 3.4, activeDuration: 0.42, phaseOffset: 1.5 }]));
           } else if (this.boss.phase === 3 && this.hazards.length < 3) {
-            this.hazards.push(...createHazards([{ type: 'laserSweeper', speed: 230, width: 32, startX: 140 }]));
+            this.hazards.push(...createHazards([{ type: 'laserSweeper', speed: 245, width: 24, startX: 140 }]));
           }
         }
         this.#emit(ev.type, ev);

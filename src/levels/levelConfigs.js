@@ -62,7 +62,7 @@ export const LEVELS = Object.freeze([
     targetCount: 10,
     timeLimit: 55,
     playerHp: 5,
-    hazards: [{ type: 'arcGate', lane: LANES.RIGHT, period: 3.4, activeDuration: 1.05, phaseOffset: 0.4 }],
+    hazards: [{ type: 'arcGate', lane: LANES.RIGHT, period: 3.4, activeDuration: 0.55, phaseOffset: 0.4 }],
     continuous: true,
     enemyPool: [ENEMY_TYPES.STANDARD],
     laneMode: 'alternate',
@@ -81,7 +81,7 @@ export const LEVELS = Object.freeze([
     targetCount: 12,
     timeLimit: 55,
     playerHp: 5,
-    hazards: [{ type: 'arcGate', lane: LANES.LEFT, period: 3.6, activeDuration: 0.95, phaseOffset: 1.0 }],
+    hazards: [{ type: 'arcGate', lane: LANES.LEFT, period: 3.6, activeDuration: 0.45, phaseOffset: 1.0 }],
     continuous: true,
     enemyPool: [ENEMY_TYPES.STANDARD, ENEMY_TYPES.SPRINT, ENEMY_TYPES.SPRINT],
     laneMode: 'alternate',
@@ -100,7 +100,7 @@ export const LEVELS = Object.freeze([
     targetCount: 15,
     timeLimit: 65,
     playerHp: 5,
-    hazards: [{ type: 'arcGate', lane: LANES.RIGHT, period: 3.3, activeDuration: 1.0, phaseOffset: 0.2 }],
+    hazards: [{ type: 'arcGate', lane: LANES.RIGHT, period: 3.3, activeDuration: 0.45, phaseOffset: 0.2 }],
     waves: [
       buildWave('WAVE 1 // WARMUP', [
         [ENEMY_TYPES.STANDARD, LANES.RIGHT, 0.7, 1.0],
@@ -136,7 +136,7 @@ export const LEVELS = Object.freeze([
     targetCount: 14,
     timeLimit: 65,
     playerHp: 5,
-    hazards: [{ type: 'arcGate', lane: LANES.LEFT, period: 3.5, activeDuration: 0.95, phaseOffset: 0.6 }],
+    hazards: [{ type: 'arcGate', lane: LANES.LEFT, period: 3.5, activeDuration: 0.45, phaseOffset: 0.6 }],
     continuous: true,
     enemyPool: [ENEMY_TYPES.HOPPER, ENEMY_TYPES.FEINT, ENEMY_TYPES.STANDARD, ENEMY_TYPES.HOPPER],
     laneMode: 'alternate',
@@ -155,7 +155,7 @@ export const LEVELS = Object.freeze([
     targetCount: 14,
     timeLimit: 65,
     playerHp: 5,
-    hazards: [{ type: 'laserSweeper', speed: 210, width: 34, startX: 140 }],
+    hazards: [{ type: 'laserSweeper', speed: 240, width: 26, startX: 140 }],
     continuous: true,
     enemyPool: [ENEMY_TYPES.STANDARD, ENEMY_TYPES.SPRINT, ENEMY_TYPES.STANDARD],
     laneMode: 'alternate',
@@ -175,15 +175,15 @@ export const LEVELS = Object.freeze([
     timeLimit: 70,
     playerHp: 5,
     hazards: [
-      { type: 'arcGate', lane: LANES.RIGHT, period: 3.2, activeDuration: 0.95, phaseOffset: 0.3 },
-      { type: 'laserSweeper', speed: 225, width: 34, startX: 820 },
+      { type: 'arcGate', lane: LANES.RIGHT, period: 3.2, activeDuration: 0.42, phaseOffset: 0.3 },
+      { type: 'laserSweeper', speed: 250, width: 26, startX: 820 },
     ],
     continuous: true,
     enemyPool: [ENEMY_TYPES.SPRINT, ENEMY_TYPES.HOPPER, ENEMY_TYPES.FEINT],
     laneMode: 'alternate',
     spawnInterval: 1.12,
     minSpawnInterval: 0.8,
-    speedMult: 1.05,
+    speedMult: 1.03,
   },
 
   // LEVEL 8 – Multiple Enemy Types
@@ -196,7 +196,7 @@ export const LEVELS = Object.freeze([
     targetCount: 16,
     timeLimit: 75,
     playerHp: 5,
-    hazards: [{ type: 'arcGate', lane: LANES.LEFT, period: 3.4, activeDuration: 0.9, phaseOffset: 0.8 }],
+    hazards: [{ type: 'arcGate', lane: LANES.LEFT, period: 3.4, activeDuration: 0.44, phaseOffset: 0.8 }],
     continuous: true,
     enemyPool: [
       ENEMY_TYPES.HEAVY,
@@ -220,13 +220,13 @@ export const LEVELS = Object.freeze([
     targetCount: 22,
     timeLimit: 45,
     playerHp: 5,
-    hazards: [{ type: 'arcGate', lane: LANES.RIGHT, period: 3.1, activeDuration: 0.85, phaseOffset: 0.5 }],
+    hazards: [{ type: 'arcGate', lane: LANES.RIGHT, period: 3.1, activeDuration: 0.4, phaseOffset: 0.5 }],
     continuous: true,
     enemyPool: [ENEMY_TYPES.SPRINT, ENEMY_TYPES.STANDARD, ENEMY_TYPES.HOPPER],
     laneMode: 'alternate',
     spawnInterval: 0.82,
     minSpawnInterval: 0.58,
-    speedMult: 1.1,
+    speedMult: 1.08,
   },
 
   // LEVEL 10 – Complex Enemy Patterns
@@ -240,8 +240,8 @@ export const LEVELS = Object.freeze([
     timeLimit: 75,
     playerHp: 5,
     hazards: [
-      { type: 'laserSweeper', speed: 240, width: 36, startX: 120 },
-      { type: 'arcGate', lane: LANES.LEFT, period: 3.0, activeDuration: 0.9, phaseOffset: 0.4 },
+      { type: 'laserSweeper', speed: 255, width: 26, startX: 120 },
+      { type: 'arcGate', lane: LANES.LEFT, period: 3.2, activeDuration: 0.42, phaseOffset: 0.4 },
     ],
     waves: [
       buildWave('PATTERN 1 // HEAVY SHIELD', [
@@ -281,7 +281,7 @@ export const LEVELS = Object.freeze([
     targetCount: 24,
     timeLimit: 85,
     playerHp: 5,
-    hazards: [{ type: 'arcGate', lane: LANES.RIGHT, period: 2.9, activeDuration: 0.9, phaseOffset: 0.3 }],
+    hazards: [{ type: 'arcGate', lane: LANES.RIGHT, period: 3.0, activeDuration: 0.42, phaseOffset: 0.3 }],
     waves: [
       buildWave('WAVE 1 / 5', [
         [ENEMY_TYPES.SPRINT, LANES.RIGHT, 0.65, 1.08],
@@ -331,16 +331,16 @@ export const LEVELS = Object.freeze([
     timeLimit: 75,
     playerHp: 5,
     hazards: [
-      { type: 'laserSweeper', speed: 245, width: 34, startX: 100 },
-      { type: 'laserSweeper', speed: -245, width: 34, startX: 860 },
-      { type: 'floorCoil', period: 3.4, activeDuration: 0.9, phaseOffset: 1.1 },
+      { type: 'laserSweeper', speed: 270, width: 24, startX: 100 },
+      { type: 'laserSweeper', speed: -270, width: 24, startX: 860 },
+      { type: 'floorCoil', period: 3.6, activeDuration: 0.38, phaseOffset: 1.1 },
     ],
     continuous: true,
     enemyPool: [ENEMY_TYPES.SPRINT, ENEMY_TYPES.VISOR, ENEMY_TYPES.HOPPER, ENEMY_TYPES.FEINT],
     laneMode: 'alternate',
-    spawnInterval: 1.0,
-    minSpawnInterval: 0.72,
-    speedMult: 1.1,
+    spawnInterval: 1.02,
+    minSpawnInterval: 0.74,
+    speedMult: 1.0,
   },
 
   // LEVEL 13 – Advanced Enemy Challenge
@@ -353,7 +353,7 @@ export const LEVELS = Object.freeze([
     targetCount: 20,
     timeLimit: 80,
     playerHp: 5,
-    hazards: [{ type: 'laserSweeper', speed: 255, width: 34, startX: 160 }],
+    hazards: [{ type: 'laserSweeper', speed: 265, width: 26, startX: 160 }],
     waves: [
       buildWave('ELITE 1 // BLINK', [
         [ENEMY_TYPES.PHASE, LANES.RIGHT, 0.7, 1.05],
@@ -397,8 +397,8 @@ export const LEVELS = Object.freeze([
     timeLimit: 60,
     playerHp: 5,
     hazards: [
-      { type: 'arcGate', lane: LANES.LEFT, period: 3.1, activeDuration: 0.85, phaseOffset: 0.4 },
-      { type: 'laserSweeper', speed: 260, width: 34, startX: 780 },
+      { type: 'arcGate', lane: LANES.LEFT, period: 3.2, activeDuration: 0.4, phaseOffset: 0.4 },
+      { type: 'laserSweeper', speed: 270, width: 24, startX: 780 },
     ],
     continuous: true,
     enemyPool: [
@@ -410,9 +410,9 @@ export const LEVELS = Object.freeze([
       ENEMY_TYPES.HEAVY,
     ],
     laneMode: 'alternate',
-    spawnInterval: 0.92,
-    minSpawnInterval: 0.6,
-    speedMult: 1.14,
+    spawnInterval: 0.95,
+    minSpawnInterval: 0.65,
+    speedMult: 1.08,
   },
 
   // LEVEL 15 – FINAL BOSS CHALLENGE
@@ -423,11 +423,11 @@ export const LEVELS = Object.freeze([
     description: 'Counter G0110-OMEGA rail charges across 3 phases and shatter its core!',
     objectiveType: OBJECTIVE_TYPES.BOSS,
     targetCount: 1,
-    bossHp: 15,
+    bossHp: 12,
     timeLimit: 120,
     playerHp: 6,
     hazards: [
-      { type: 'arcGate', lane: LANES.RIGHT, period: 3.8, activeDuration: 0.85, phaseOffset: 0.8 },
+      { type: 'arcGate', lane: LANES.RIGHT, period: 3.8, activeDuration: 0.42, phaseOffset: 0.8 },
     ],
     waves: [],
   },
