@@ -35,11 +35,13 @@ A fast, responsive 2D HTML5 Canvas arcade game built with vanilla JavaScript ES 
 
 ## Running Locally & Testing
 
-Serve the project directory with any static web server (ES Modules require HTTP):
+Start the built-in zero-dependency static server (or open `index.html` with VS Code Live Server):
 
 ```bash
-node -e "import('http').then(h=>import('fs').then(f=>import('path').then(p=>{const m={'.html':'text/html','.js':'application/javascript','.css':'text/css'};h.createServer((q,s)=>{const u=q.url==='/'?'/index.html':q.url.split('?')[0];const fp=p.join(process.cwd(),u);if(!f.existsSync(fp)){s.writeHead(404);return s.end();}s.writeHead(200,{'Content-Type':m[p.extname(fp)]||'text/plain'});f.createReadStream(fp).pipe(s);}).listen(4173,()=>console.log('http://127.0.0.1:4173'));})))"
+npm start
 ```
+
+Then open `http://127.0.0.1:5500/` in your browser.
 
 Run the automated test suite (Node.js 20+):
 

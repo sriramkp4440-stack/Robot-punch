@@ -243,17 +243,31 @@ export class ArenaRenderer {
     ctx.lineTo(armBaseX + dir * reach, armY);
     ctx.stroke();
 
-    // Boxing power glove
+    // Boxing power glove (universal rounded-rect path for full webview compatibility)
     const fistX = armBaseX + dir * reach;
     ctx.fillStyle = player.action === PLAYER_ACTION.PUNCH_ACTIVE ? PALETTE.AMBER : PALETTE.CYAN;
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(fistX - 12, armY - 13, 24, 26, 6);
+    this.#roundedRectPath(ctx, fistX - 12, armY - 13, 24, 26, 6);
     ctx.fill();
     ctx.stroke();
 
     ctx.globalAlpha = 1;
+  }
+
+  #roundedRectPath(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.closePath();
   }
 
   #drawHazards(ctx, hazards) {

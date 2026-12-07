@@ -109,5 +109,9 @@ function bootstrap() {
 }
 
 if (typeof document !== 'undefined') {
-  bootstrap();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootstrap, { once: true });
+  } else {
+    bootstrap();
+  }
 }

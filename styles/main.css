@@ -155,15 +155,16 @@ html, body {
 
 /* Overlays */
 .overlay-screen {
-  position: absolute;
+  position: fixed;
   inset: 0;
   display: none;
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(5, 8, 18, 0.82);
+  background: rgba(5, 8, 18, 0.84);
   backdrop-filter: blur(6px);
-  z-index: 10;
+  overflow-y: auto;
+  z-index: 20;
 }
 
 .overlay-screen.active {
@@ -173,6 +174,8 @@ html, body {
 .panel {
   width: 100%;
   max-width: 540px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
   background: var(--bg-panel);
   border: 1px solid var(--border-glow);
   border-radius: 14px;
