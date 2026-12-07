@@ -1,9 +1,9 @@
-import { GAME_STATES, MAX_DT, PLAYER_CONFIG, TOTAL_LEVELS } from './constants.js';
+import { GAME_STATES, LANES, MAX_DT, PLAYER_CONFIG, TOTAL_LEVELS } from './constants.js';
 import { ProgressionStore } from './storage.js';
+import { PlayerRobot } from '../entities/player.js';
 
 /**
- * Centralized game state manager for ROBOT PUNCH.
- * Enforces level locks, run lifecycle, pause/resume, and restart invariants.
+ * Centralized game state manager and simulation coordinator for ROBOT PUNCH.
  */
 export class GameEngine {
   constructor({ store = new ProgressionStore(), onStateChange = null } = {}) {
@@ -13,6 +13,14 @@ export class GameEngine {
     this.state = GAME_STATES.MENU;
     this.currentLevelNumber = 1;
     this.levelConfig = null;
+
+    this.player = new PlayerRobot(PLAYER_CONFIG.MAX_HP);
+    this.enemies = [];
+    this.hazards = [];
+    this.boss = null;
+    this.particles = [];
+    this.floatingTexts = [];
+    this.shakeOffset = { x: 0, y: 0 };
 
     this.run = this.#createEmptyRun(1);
     this.listeners = new Set();
@@ -81,16 +89,43 @@ export class GameEngine {
     this.levelConfig = levelConfig;
     this.run = this.#createEmptyRun(levelNumber);
 
+    const maxHp = levelConfig?.playerHp ?? PLAYER_CONFIG.MAX_HP;
+    this.player.reset(maxHp);
+    this.enemies = [];
+    this.hazards = [];
+    this.boss = null;
+    this.particles = [];
+    this.floatingTexts = [];
+    this.shakeOffset = { x: 0, y: 0 };
+
     if (levelConfig) {
       this.run.timeRemaining = levelConfig.timeLimit ?? 60;
       this.run.targetCount = levelConfig.targetCount ?? 0;
       this.run.totalWaves = levelConfig.waves ? levelConfig.waves.length : 1;
-      this.run.maxHp = levelConfig.playerHp ?? PLAYER_CONFIG.MAX_HP;
-      this.run.hp = this.run.maxHp;
+      this.run.maxHp = maxHp;
+      this.run.hp = maxHp;
     }
 
     this.setState(GAME_STATES.PLAYING, { levelNumber });
     return true;
+  }
+
+  punch(lane) {
+    if (this.state !== GAME_STATES.PLAYING) {
+      return false;
+    }
+    const started = this.player.requestPunch(lane);
+    if (started) {
+      this.#emit('punch', { lane });
+    }
+    return started;
+  }
+
+  smartPunch() {
+    if (this.state !== GAME_STATES.PLAYING) {
+      return false;
+    }
+    return this.punch(this.player.facing || LANES.RIGHT);
   }
 
   pause() {
@@ -119,9 +154,6 @@ export class GameEngine {
     return false;
   }
 
-  /**
-   * Restarts the active level cleanly without altering permanent progression.
-   */
   restartLevel() {
     return this.startLevel(this.currentLevelNumber, this.levelConfig);
   }
@@ -156,13 +188,30 @@ export class GameEngine {
     }
     const dt = Math.max(0, Math.min(MAX_DT, Number(rawDt) || 0));
     this.run.elapsedTime += dt;
+
+    const playerStep = this.player.update(dt);
+    if (playerStep.whiffed) {
+      this.run.whiffs += 1;
+      this.run.combo = 0;
+      this.#emit('whiff', {});
+    }
+
+    this.run.hp = this.player.hp;
   }
 
   getSnapshot() {
     return {
       state: this.state,
       currentLevelNumber: this.currentLevelNumber,
+      levelTitle: this.levelConfig?.name ?? `Arena ${this.currentLevelNumber}`,
       run: { ...this.run },
+      player: this.player,
+      enemies: this.enemies,
+      hazards: this.hazards,
+      boss: this.boss,
+      particles: this.particles,
+      floatingTexts: this.floatingTexts,
+      shakeOffset: this.shakeOffset,
       progression: this.store.getSnapshot(),
     };
   }
