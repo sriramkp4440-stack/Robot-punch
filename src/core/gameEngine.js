@@ -138,6 +138,12 @@ export class GameEngine {
         bestLane = e.lane;
       }
     }
+    if (this.boss && this.boss.isAlive() && this.boss.isChargingInLane()) {
+      const bDist = this.boss.getDistanceToPlayer();
+      if (bDist < bestDist) {
+        bestLane = this.boss.lane;
+      }
+    }
     return this.punch(bestLane);
   }
 

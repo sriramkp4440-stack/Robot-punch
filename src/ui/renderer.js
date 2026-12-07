@@ -327,8 +327,57 @@ export class ArenaRenderer {
     }
   }
 
-  #drawBoss() {
-    // Implemented in Phase 4 & 5
+  #drawBoss(ctx, boss) {
+    if (!boss) return;
+    ctx.save();
+    ctx.translate(boss.x, boss.y);
+
+    const isFlash = boss.hitFlashTimer > 0;
+    const isTelegraph = boss.state === 'TELEGRAPH_CHARGE';
+    const phaseColors = {
+      1: { body: '#6d28d9', core: PALETTE.CYAN },
+      2: { body: '#be123c', core: PALETTE.AMBER },
+      3: { body: '#991b1b', core: PALETTE.MAGENTA },
+    };
+    const style = phaseColors[boss.phase] || phaseColors[1];
+
+    // Boss chassis
+    ctx.fillStyle = isFlash ? '#ffffff' : style.body;
+    ctx.strokeStyle = isTelegraph ? PALETTE.AMBER : style.core;
+    ctx.lineWidth = isTelegraph ? 4 : 2.5;
+    ctx.fillRect(-44, -92, 88, 76);
+    ctx.strokeRect(-44, -92, 88, 76);
+
+    // Shoulder pistons
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(-56, -78, 12, 42);
+    ctx.fillRect(44, -78, 12, 42);
+
+    // Reactor Core
+    ctx.fillStyle = style.core;
+    ctx.beginPath();
+    ctx.arc(0, -52, 16, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Boss Health Bar above boss
+    const barW = 110;
+    const ratio = Math.max(0, boss.hp / boss.maxHp);
+    ctx.fillStyle = 'rgba(0,0,0,0.65)';
+    ctx.fillRect(-barW / 2, -114, barW, 10);
+    ctx.fillStyle = style.core;
+    ctx.fillRect(-barW / 2, -114, barW * ratio, 10);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-barW / 2, -114, barW, 10);
+
+    if (isTelegraph) {
+      ctx.fillStyle = PALETTE.AMBER;
+      ctx.font = '900 14px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`! COUNTER ${boss.lane.toUpperCase()} !`, 0, -126);
+    }
+
+    ctx.restore();
   }
 
   #drawParticles() {

@@ -161,7 +161,7 @@ export function calculatePunchScore(basePoints, judgement, comboAfterHit) {
  * and enemy breach impact against the player robot.
  */
 export class CombatSystem {
-  resolve({ player, enemies, hazards = [], run }) {
+  resolve({ player, enemies, hazards = [], boss = null, run }) {
     const events = [];
 
     // 1. Resolve active player punch (single hit per active punch window)
@@ -181,7 +181,7 @@ export class CombatSystem {
           damage: blockingHazard.damage ?? 1,
         });
       } else {
-        const hitResult = this.#resolvePunchAgainstEnemies(player, enemies, run);
+        const hitResult = this.#resolvePunchAgainstTargets(player, enemies, boss, run);
         if (hitResult) {
           events.push(hitResult);
         }
@@ -194,7 +194,6 @@ export class CombatSystem {
       if (enemy.getDistanceToPlayer() <= STRIKE_ZONE.MIN_DIST) {
         enemy.hasDamagedPlayer = true;
         const dealt = player.takeDamage(enemy.damage);
-        // Knock enemy out after impact so it doesn't linger on player
         enemy.applyHit(enemy.hp, 260);
         if (dealt) {
           run.combo = 0;
@@ -208,7 +207,56 @@ export class CombatSystem {
       }
     }
 
+    // 3. Resolve boss charge breach contact
+    if (boss && boss.isAlive() && boss.isChargingInLane() && !boss.hasDamagedPlayer) {
+      if (boss.getDistanceToPlayer() <= STRIKE_ZONE.MIN_DIST + 8) {
+        boss.hasDamagedPlayer = true;
+        const dealt = player.takeDamage(1);
+        boss.applyCounterHit(0); // Push boss back into stagger/hover after slam
+        if (dealt) {
+          run.combo = 0;
+          events.push({
+            type: 'playerHit',
+            lane: boss.lane,
+            boss,
+            damage: 1,
+          });
+        }
+      }
+    }
+
     return events;
+  }
+
+  #resolvePunchAgainstTargets(player, enemies, boss, run) {
+    // Check charging boss first if it's in the punched lane's strike bracket
+    if (boss && boss.isAlive() && boss.isChargingInLane() && boss.lane === player.facing) {
+      const bossDist = boss.getDistanceToPlayer();
+      const judgement = evaluateTimingWindow(bossDist);
+      if (judgement) {
+        player.confirmHit();
+        const dmg = judgement === TIMING_JUDGEMENT.PERFECT ? 2 : 1;
+        const { defeated, phaseChanged } = boss.applyCounterHit(dmg);
+        run.combo += 1;
+        run.maxCombo = Math.max(run.maxCombo, run.combo);
+        if (judgement === TIMING_JUDGEMENT.PERFECT) run.perfectHits += 1;
+        else run.goodHits += 1;
+
+        const earned = calculatePunchScore(defeated ? 1000 : 250, judgement, run.combo);
+        run.score += earned;
+        return {
+          type: defeated ? 'bossDefeat' : 'bossHit',
+          judgement,
+          phaseChanged,
+          lane: player.facing,
+          scoreGained: earned,
+          x: boss.x,
+          y: boss.y - 95,
+        };
+      }
+    }
+
+    return this.#resolvePunchAgainstEnemies(player, enemies, run);
   }
 
   #resolvePunchAgainstEnemies(player, enemies, run) {
