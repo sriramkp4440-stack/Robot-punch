@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ROBOT PUNCH — Arcade G0110 Core</title>
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <div id="app" class="arcade-shell">
+    <!-- Top Arcade HUD -->
+    <header id="hud" class="hud hidden" aria-label="Game HUD">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label">LEVEL</span>
+          <span id="hud-level" class="hud-value">01 / 15</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">OBJECTIVE</span>
+          <span id="hud-objective" class="hud-value">0 / 8</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="hud-pill hud-timer-pill">
+          <span class="hud-label">TIME</span>
+          <span id="hud-timer" class="hud-value">45.0s</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value">00000</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="hud-pill hp-pill">
+          <span class="hud-label">HP</span>
+          <div id="hud-hp" class="hp-bars" aria-label="Player Integrity"></div>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio" aria-label="Toggle Audio">🔊</button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause (P / Esc)" aria-label="Pause Game">⏸</button>
+      </div>
+    </header>
+
+    <!-- Main Arcade Viewport -->
+    <main class="stage-wrap">
+      <canvas id="game-canvas" width="960" height="540" aria-label="Robot Punch Arena"></canvas>
+
+      <!-- Main Menu -->
+      <section id="screen-menu" class="overlay-screen active" aria-label="Main Menu">
+        <div class="panel menu-panel">
+          <div class="badge">ARCADE G0110 CORE</div>
+          <h1 class="game-title">ROBOT <span>PUNCH</span></h1>
+          <p class="subtitle">Time your punches. Shatter incoming training bots. Master all 15 arena levels.</p>
+          <div class="menu-actions">
+            <button id="btn-start" class="btn btn-primary" type="button">START GAME</button>
+            <button id="btn-levels" class="btn btn-secondary" type="button">LEVEL SELECT (15)</button>
+          </div>
+          <div class="controls-hint">
+            <span><strong>Desktop:</strong> A / ← (Left Punch) &bull; D / → (Right Punch) &bull; Space (Smart Punch) &bull; P (Pause)</span>
+            <span><strong>Mobile:</strong> Tap LEFT / RIGHT arcade punch pads</span>
+          </div>
+          <div id="menu-progress-summary" class="progress-summary">Unlocked: Level 1 / 15 &bull; Best Total: 0</div>
+        </div>
+      </section>
+
+      <!-- Level Selection Screen -->
+      <section id="screen-levels" class="overlay-screen" aria-label="Level Select">
+        <div class="panel levels-panel">
+          <div class="panel-header">
+            <h2>SELECT ARENA LEVEL</h2>
+            <button id="btn-levels-back" class="btn btn-ghost" type="button">BACK</button>
+          </div>
+          <div id="level-grid" class="level-grid"></div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="screen-pause" class="overlay-screen" aria-label="Pause Menu">
+        <div class="panel modal-panel">
+          <h2>SYSTEM PAUSED</h2>
+          <p id="pause-level-name" class="subtitle">Level 1</p>
+          <div class="menu-actions">
+            <button id="btn-resume" class="btn btn-primary" type="button">RESUME</button>
+            <button id="btn-pause-restart" class="btn btn-secondary" type="button">RESTART LEVEL</button>
+            <button id="btn-pause-levels" class="btn btn-ghost" type="button">LEVEL SELECT</button>
+            <button id="btn-pause-menu" class="btn btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level Complete Overlay -->
+      <section id="screen-complete" class="overlay-screen" aria-label="Level Complete">
+        <div class="panel modal-panel">
+          <div class="badge badge-success">ARENA CLEARED</div>
+          <h2 id="complete-title">LEVEL COMPLETE</h2>
+          <div id="complete-stats" class="stats-grid"></div>
+          <div class="menu-actions">
+            <button id="btn-next-level" class="btn btn-primary" type="button">NEXT LEVEL</button>
+            <button id="btn-complete-replay" class="btn btn-secondary" type="button">REPLAY</button>
+            <button id="btn-complete-levels" class="btn btn-ghost" type="button">LEVEL SELECT</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section id="screen-gameover" class="overlay-screen" aria-label="Game Over">
+        <div class="panel modal-panel">
+          <div class="badge badge-danger">SYSTEM FAILURE</div>
+          <h2>GAME OVER</h2>
+          <p id="gameover-reason" class="subtitle">Training bots breached defense.</p>
+          <div id="gameover-stats" class="stats-grid"></div>
+          <div class="menu-actions">
+            <button id="btn-retry" class="btn btn-primary" type="button">RETRY LEVEL</button>
+            <button id="btn-gameover-levels" class="btn btn-secondary" type="button">LEVEL SELECT</button>
+            <button id="btn-gameover-menu" class="btn btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Final Victory Overlay (Level 15 Cleared) -->
+      <section id="screen-victory" class="overlay-screen" aria-label="Final Victory">
+        <div class="panel modal-panel victory-panel">
+          <div class="badge badge-gold">G0110-OMEGA DEFEATED</div>
+          <h2>ARCADE CHAMPION!</h2>
+          <p class="subtitle">All 15 levels conquered. Ultimate Robot Punch mastery achieved.</p>
+          <div id="victory-stats" class="stats-grid"></div>
+          <div class="menu-actions">
+            <button id="btn-victory-levels" class="btn btn-primary" type="button">REPLAY ANY LEVEL</button>
+            <button id="btn-victory-menu" class="btn btn-secondary" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Touch Controls -->
+    <footer id="touch-controls" class="touch-controls hidden" aria-label="Touch Punch Controls">
+      <button id="touch-left" class="touch-pad touch-left" type="button">
+        <span class="touch-arrow">◀</span>
+        <span>PUNCH LEFT</span>
+      </button>
+      <button id="touch-right" class="touch-pad touch-right" type="button">
+        <span>PUNCH RIGHT</span>
+        <span class="touch-arrow">▶</span>
+      </button>
+    </footer>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

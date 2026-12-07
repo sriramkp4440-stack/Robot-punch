@@ -1,0 +1,10 @@
+{
+  "name": "robot-punch",
+  "version": "0.1.0",
+  "description": "Robot Punch (Arcade G0110 Core) - 15-level 2D timed-punch arcade game",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}
