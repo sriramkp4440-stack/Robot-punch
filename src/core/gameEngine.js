@@ -1,7 +1,23 @@
-import { GAME_STATES, LANES, MAX_DT, PALETTE, PLAYER_CONFIG, PLAYER_X, TOTAL_LEVELS } from './constants.js';
+import {
+  GAME_STATES,
+  LANES,
+  MAX_DT,
+  PALETTE,
+  PLAYER_CONFIG,
+  PLAYER_X,
+  TOTAL_LEVELS,
+} from './constants.js';
 import { ProgressionStore } from './storage.js';
 import { PlayerRobot } from '../entities/player.js';
+import { createEnemy } from '../entities/enemy.js';
+import { OmegaBoss } from '../entities/boss.js';
 import { CombatSystem } from '../systems/combatSystem.js';
+import { WaveSpawner } from '../systems/spawner.js';
+import {
+  OBJECTIVE_TYPES,
+  calculateCompletionBonus,
+  getLevelConfig,
+} from '../levels/levelConfigs.js';
 
 /**
  * Centralized game state manager and simulation coordinator for ROBOT PUNCH.
@@ -20,6 +36,7 @@ export class GameEngine {
     this.enemies = [];
     this.hazards = [];
     this.boss = null;
+    this.spawner = null;
     this.particles = [];
     this.floatingTexts = [];
     this.shakeOffset = { x: 0, y: 0 };
@@ -33,6 +50,7 @@ export class GameEngine {
     return {
       levelNumber,
       score: 0,
+      completionBonus: 0,
       combo: 0,
       maxCombo: 0,
       perfectHits: 0,
@@ -78,30 +96,32 @@ export class GameEngine {
     this.setState(GAME_STATES.LEVEL_SELECT);
   }
 
-  startLevel(levelNumber, levelConfig = null) {
+  startLevel(levelNumber, overrideConfig = null) {
     if (!this.store.isLevelUnlocked(levelNumber)) {
       this.#emit('levelLocked', { levelNumber });
       return false;
     }
 
+    const config = overrideConfig || getLevelConfig(levelNumber);
     this.currentLevelNumber = levelNumber;
-    this.levelConfig = levelConfig;
+    this.levelConfig = config;
     this.run = this.#createEmptyRun(levelNumber);
 
-    const maxHp = levelConfig?.playerHp ?? PLAYER_CONFIG.MAX_HP;
+    const maxHp = config?.playerHp ?? PLAYER_CONFIG.MAX_HP;
     this.player.reset(maxHp);
     this.enemies = [];
     this.hazards = [];
-    this.boss = null;
+    this.boss = config?.objectiveType === OBJECTIVE_TYPES.BOSS ? new OmegaBoss(config.bossHp ?? 15) : null;
+    this.spawner = config ? new WaveSpawner(config) : null;
     this.particles = [];
     this.floatingTexts = [];
     this.shakeOffset = { x: 0, y: 0 };
     this.hitStopTimer = 0;
 
-    if (levelConfig) {
-      this.run.timeRemaining = levelConfig.timeLimit ?? 60;
-      this.run.targetCount = levelConfig.targetCount ?? 0;
-      this.run.totalWaves = levelConfig.waves ? levelConfig.waves.length : 1;
+    if (config) {
+      this.run.timeRemaining = config.timeLimit ?? 60;
+      this.run.targetCount = config.targetCount ?? 0;
+      this.run.totalWaves = config.waves ? config.waves.length : 1;
       this.run.maxHp = maxHp;
       this.run.hp = maxHp;
     }
@@ -121,9 +141,6 @@ export class GameEngine {
     return started;
   }
 
-  /**
-   * Punches toward the nearest active enemy (or current facing if arena is clear).
-   */
   smartPunch() {
     if (this.state !== GAME_STATES.PLAYING) {
       return false;
@@ -171,6 +188,10 @@ export class GameEngine {
 
   completeCurrentLevel() {
     if (this.state !== GAME_STATES.PLAYING) return false;
+    const bonus = calculateCompletionBonus(this.run, this.levelConfig);
+    this.run.completionBonus = bonus;
+    this.run.score += bonus;
+
     this.store.recordLevelWin(this.currentLevelNumber, this.run.score);
 
     if (this.currentLevelNumber >= TOTAL_LEVELS) {
@@ -199,13 +220,49 @@ export class GameEngine {
     });
   }
 
+  #checkLevelOutcome() {
+    if (this.run.hp <= 0) {
+      this.failCurrentLevel('ROBOT INTEGRITY DEPLETED');
+      return;
+    }
+
+    const cfg = this.levelConfig;
+    if (!cfg) return;
+
+    if (cfg.objectiveType === OBJECTIVE_TYPES.SURVIVAL) {
+      if (this.run.timeRemaining <= 0) {
+        this.completeCurrentLevel();
+      }
+      return;
+    }
+
+    if (this.run.timeRemaining <= 0) {
+      this.failCurrentLevel('TIME EXPIRED');
+      return;
+    }
+
+    if (cfg.objectiveType === OBJECTIVE_TYPES.QUOTA) {
+      if (this.run.defeatedCount >= cfg.targetCount) {
+        this.completeCurrentLevel();
+      }
+    } else if (cfg.objectiveType === OBJECTIVE_TYPES.WAVES) {
+      const aliveCount = this.enemies.filter((e) => e.isAlive()).length;
+      if (this.spawner?.isFinished() && aliveCount === 0) {
+        this.completeCurrentLevel();
+      }
+    } else if (cfg.objectiveType === OBJECTIVE_TYPES.BOSS) {
+      if (this.boss && !this.boss.isAlive()) {
+        this.completeCurrentLevel();
+      }
+    }
+  }
+
   update(rawDt) {
     if (this.state !== GAME_STATES.PLAYING) {
       return;
     }
     const dt = Math.max(0, Math.min(MAX_DT, Number(rawDt) || 0));
 
-    // Update floating feedback even during micro hit-stop
     for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
       const ft = this.floatingTexts[i];
       ft.ttl -= dt;
@@ -221,6 +278,9 @@ export class GameEngine {
     }
 
     this.run.elapsedTime += dt;
+    if (this.levelConfig) {
+      this.run.timeRemaining = Math.max(0, this.run.timeRemaining - dt);
+    }
 
     const playerStep = this.player.update(dt);
     if (playerStep.whiffed) {
@@ -231,6 +291,30 @@ export class GameEngine {
       this.#emit('whiff', {});
     }
 
+    if (this.spawner) {
+      const spawnEvents = this.spawner.update(dt, this.enemies, (enemy) => {
+        this.enemies.push(enemy);
+      });
+      this.run.waveIndex = Math.min(this.run.totalWaves, this.spawner.waveIndex + 1);
+      for (const sev of spawnEvents) {
+        if (sev.type === 'waveStart') {
+          this.addFloatingText(sev.label, PLAYER_X, 160, PALETTE.CYAN);
+          this.#emit('waveStart', sev);
+        }
+      }
+    }
+
+    if (this.boss) {
+      const bossEvents = this.boss.update(dt, {
+        onDeployDrone: (type, lane, speedMult) => {
+          this.enemies.push(createEnemy(type, lane, speedMult));
+        },
+      });
+      for (const bev of bossEvents) {
+        this.#emit(bev.type, bev);
+      }
+    }
+
     for (const enemy of this.enemies) {
       enemy.update(dt);
     }
@@ -239,19 +323,22 @@ export class GameEngine {
       player: this.player,
       enemies: this.enemies,
       hazards: this.hazards,
+      boss: this.boss,
       run: this.run,
     });
 
     for (const ev of events) {
-      if (ev.type === 'defeat' || ev.type === 'hit') {
+      if (ev.type === 'defeat' || ev.type === 'hit' || ev.type === 'bossHit' || ev.type === 'bossDefeat') {
         const label =
-          ev.judgement === 'PERFECT'
+          ev.type === 'bossDefeat'
+            ? `OMEGA SHATTERED! +${ev.scoreGained}`
+            : ev.judgement === 'PERFECT'
             ? `PERFECT! +${ev.scoreGained}`
             : `GOOD +${ev.scoreGained}`;
         const color = ev.judgement === 'PERFECT' ? PALETTE.AMBER : PALETTE.CYAN;
         this.addFloatingText(label, ev.x, ev.y, color);
-        if (ev.judgement === 'PERFECT') {
-          this.hitStopTimer = 0.032;
+        if (ev.judgement === 'PERFECT' || ev.type === 'bossDefeat') {
+          this.hitStopTimer = 0.036;
         }
         this.#emit(ev.type, ev);
       } else if (ev.type === 'blocked') {
@@ -269,9 +356,7 @@ export class GameEngine {
     this.enemies = this.enemies.filter((e) => !e.shouldRemove());
     this.run.hp = this.player.hp;
 
-    if (this.run.hp <= 0) {
-      this.failCurrentLevel('ROBOT INTEGRITY DEPLETED');
-    }
+    this.#checkLevelOutcome();
   }
 
   getSnapshot() {
@@ -279,6 +364,7 @@ export class GameEngine {
       state: this.state,
       currentLevelNumber: this.currentLevelNumber,
       levelTitle: this.levelConfig?.name ?? `Arena ${this.currentLevelNumber}`,
+      levelConfig: this.levelConfig,
       run: { ...this.run },
       player: this.player,
       enemies: this.enemies,

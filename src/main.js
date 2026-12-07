@@ -2,6 +2,7 @@ import { GAME_STATES, LANES, TOTAL_LEVELS } from './core/constants.js';
 import { GameEngine } from './core/gameEngine.js';
 import { InputManager } from './core/inputManager.js';
 import { ProgressionStore } from './core/storage.js';
+import { getLevelConfig } from './levels/levelConfigs.js';
 import { ArenaRenderer } from './ui/renderer.js';
 
 /**
@@ -53,14 +54,15 @@ function bootstrap() {
     for (let i = 1; i <= TOTAL_LEVELS; i++) {
       const unlocked = store.isLevelUnlocked(i);
       const completed = store.isLevelCompleted(i);
+      const cfg = getLevelConfig(i);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `level-card ${unlocked ? '' : 'locked'} ${completed ? 'completed' : ''}`;
       btn.disabled = !unlocked;
       btn.innerHTML = `
         <span class="level-card-num">LVL ${String(i).padStart(2, '0')}</span>
-        <span class="level-card-name">${i === 15 ? 'FINAL BOSS' : `ARENA ${i}`}</span>
-        <span class="level-card-status">${completed ? 'CLEARED' : unlocked ? 'READY' : 'LOCKED'}</span>
+        <span class="level-card-name">${cfg?.shortName || `ARENA ${i}`}</span>
+        <span class="level-card-status">${completed ? `★ ${store.getBestScore(i)}` : unlocked ? 'READY' : 'LOCKED'}</span>
       `;
       if (unlocked) {
         btn.addEventListener('click', () => {
