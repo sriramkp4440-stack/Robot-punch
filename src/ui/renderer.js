@@ -255,8 +255,74 @@ export class ArenaRenderer {
     ctx.globalAlpha = 1;
   }
 
-  #drawHazards() {
-    // Implemented in Phase 6
+  #drawHazards(ctx, hazards) {
+    for (const h of hazards) {
+      if (h.type === 'arcGate') {
+        const dir = h.lane === LANES.LEFT ? -1 : 1;
+        const zoneA = PLAYER_X + dir * STRIKE_ZONE.GOOD_MIN;
+        const zoneB = PLAYER_X + dir * STRIKE_ZONE.GOOD_MAX;
+        const left = Math.min(zoneA, zoneB);
+        const w = Math.abs(zoneB - zoneA);
+
+        // Emitter cap above strike bracket
+        ctx.fillStyle = '#253257';
+        ctx.fillRect(left + w / 2 - 22, ARENA_FLOOR_Y - 126, 44, 10);
+
+        if (h.phase === 'WARNING') {
+          ctx.fillStyle = 'rgba(255, 179, 0, 0.25)';
+          ctx.fillRect(left, ARENA_FLOOR_Y - 116, w, 112);
+          ctx.strokeStyle = PALETTE.AMBER;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(left, ARENA_FLOOR_Y - 116, w, 112);
+        } else if (h.phase === 'ACTIVE') {
+          ctx.fillStyle = 'rgba(255, 46, 147, 0.34)';
+          ctx.fillRect(left, ARENA_FLOOR_Y - 116, w, 112);
+          ctx.strokeStyle = PALETTE.MAGENTA;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(left, ARENA_FLOOR_Y - 116, w, 112);
+
+          // Lightning bolt zig-zag
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          const midX = left + w / 2;
+          ctx.moveTo(midX, ARENA_FLOOR_Y - 114);
+          ctx.lineTo(midX - 10, ARENA_FLOOR_Y - 76);
+          ctx.lineTo(midX + 10, ARENA_FLOOR_Y - 46);
+          ctx.lineTo(midX, ARENA_FLOOR_Y - 6);
+          ctx.stroke();
+        }
+      } else if (h.type === 'laserSweeper') {
+        const left = h.x - h.width / 2;
+        // Emitter drone
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(h.x - 16, 72, 32, 16);
+        ctx.fillStyle = PALETTE.MAGENTA;
+        ctx.fillRect(h.x - 8, 86, 16, 6);
+
+        // Sweeping beam
+        ctx.fillStyle = 'rgba(255, 46, 147, 0.36)';
+        ctx.fillRect(left, 92, h.width, ARENA_FLOOR_Y - 92);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(h.x - 2, 92, 4, ARENA_FLOOR_Y - 92);
+      } else if (h.type === 'floorCoil') {
+        const drawCoilSide = (dir) => {
+          const zA = PLAYER_X + dir * STRIKE_ZONE.GOOD_MIN;
+          const zB = PLAYER_X + dir * STRIKE_ZONE.GOOD_MAX;
+          const left = Math.min(zA, zB);
+          const w = Math.abs(zB - zA);
+          if (h.phase === 'WARNING') {
+            ctx.fillStyle = 'rgba(255, 179, 0, 0.35)';
+            ctx.fillRect(left, ARENA_FLOOR_Y - 18, w, 18);
+          } else if (h.phase === 'ACTIVE') {
+            ctx.fillStyle = 'rgba(255, 46, 147, 0.45)';
+            ctx.fillRect(left, ARENA_FLOOR_Y - 96, w, 96);
+          }
+        };
+        drawCoilSide(-1);
+        drawCoilSide(1);
+      }
+    }
   }
 
   #drawEnemies(ctx, enemies) {

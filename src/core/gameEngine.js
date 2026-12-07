@@ -10,6 +10,7 @@ import {
 import { ProgressionStore } from './storage.js';
 import { PlayerRobot } from '../entities/player.js';
 import { createEnemy } from '../entities/enemy.js';
+import { createHazards } from '../entities/hazard.js';
 import { OmegaBoss } from '../entities/boss.js';
 import { CombatSystem } from '../systems/combatSystem.js';
 import { WaveSpawner } from '../systems/spawner.js';
@@ -110,7 +111,7 @@ export class GameEngine {
     const maxHp = config?.playerHp ?? PLAYER_CONFIG.MAX_HP;
     this.player.reset(maxHp);
     this.enemies = [];
-    this.hazards = [];
+    this.hazards = createHazards(config?.hazards || []);
     this.boss = config?.objectiveType === OBJECTIVE_TYPES.BOSS ? new OmegaBoss(config.bossHp ?? 15) : null;
     this.spawner = config ? new WaveSpawner(config) : null;
     this.particles = [];
@@ -315,6 +316,10 @@ export class GameEngine {
       }
     }
 
+    for (const hazard of this.hazards) {
+      hazard.update(dt);
+    }
+
     for (const enemy of this.enemies) {
       enemy.update(dt);
     }
@@ -339,6 +344,14 @@ export class GameEngine {
         this.addFloatingText(label, ev.x, ev.y, color);
         if (ev.judgement === 'PERFECT' || ev.type === 'bossDefeat') {
           this.hitStopTimer = 0.036;
+        }
+        if (ev.phaseChanged && this.boss) {
+          this.addFloatingText(`PHASE ${this.boss.phase}!`, PLAYER_X, 120, PALETTE.MAGENTA);
+          if (this.boss.phase === 2 && this.hazards.length < 2) {
+            this.hazards.push(...createHazards([{ type: 'arcGate', lane: LANES.LEFT, period: 3.4, activeDuration: 0.85, phaseOffset: 1.5 }]));
+          } else if (this.boss.phase === 3 && this.hazards.length < 3) {
+            this.hazards.push(...createHazards([{ type: 'laserSweeper', speed: 230, width: 32, startX: 140 }]));
+          }
         }
         this.#emit(ev.type, ev);
       } else if (ev.type === 'blocked') {
