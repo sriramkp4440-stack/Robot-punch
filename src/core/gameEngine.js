@@ -13,6 +13,7 @@ import { createEnemy } from '../entities/enemy.js';
 import { createHazards } from '../entities/hazard.js';
 import { OmegaBoss } from '../entities/boss.js';
 import { CombatSystem } from '../systems/combatSystem.js';
+import { ParticleSystem } from '../systems/particleSystem.js';
 import { WaveSpawner } from '../systems/spawner.js';
 import {
   OBJECTIVE_TYPES,
@@ -28,6 +29,7 @@ export class GameEngine {
     this.store = store;
     this.onStateChange = onStateChange;
     this.combatSystem = new CombatSystem();
+    this.vfx = new ParticleSystem();
 
     this.state = GAME_STATES.MENU;
     this.currentLevelNumber = 1;
@@ -38,9 +40,8 @@ export class GameEngine {
     this.hazards = [];
     this.boss = null;
     this.spawner = null;
-    this.particles = [];
     this.floatingTexts = [];
-    this.shakeOffset = { x: 0, y: 0 };
+    this.levelIntroTimer = 0;
     this.hitStopTimer = 0;
 
     this.run = this.#createEmptyRun(1);
@@ -114,9 +115,9 @@ export class GameEngine {
     this.hazards = createHazards(config?.hazards || []);
     this.boss = config?.objectiveType === OBJECTIVE_TYPES.BOSS ? new OmegaBoss(config.bossHp ?? 15) : null;
     this.spawner = config ? new WaveSpawner(config) : null;
-    this.particles = [];
+    this.vfx.reset();
     this.floatingTexts = [];
-    this.shakeOffset = { x: 0, y: 0 };
+    this.levelIntroTimer = 1.45;
     this.hitStopTimer = 0;
 
     if (config) {
@@ -273,6 +274,11 @@ export class GameEngine {
       }
     }
 
+    this.vfx.update(dt);
+    if (this.levelIntroTimer > 0) {
+      this.levelIntroTimer = Math.max(0, this.levelIntroTimer - dt);
+    }
+
     if (this.hitStopTimer > 0) {
       this.hitStopTimer = Math.max(0, this.hitStopTimer - dt);
       return;
@@ -342,11 +348,18 @@ export class GameEngine {
             : `GOOD +${ev.scoreGained}`;
         const color = ev.judgement === 'PERFECT' ? PALETTE.AMBER : PALETTE.CYAN;
         this.addFloatingText(label, ev.x, ev.y, color);
+        this.vfx.burst(ev.x, ev.y + 26, {
+          color,
+          count: ev.type === 'defeat' || ev.type === 'bossDefeat' ? 16 : 10,
+          ring: ev.judgement === 'PERFECT' || ev.type === 'bossDefeat',
+        });
+        this.vfx.addShake(ev.judgement === 'PERFECT' ? 7 : 4);
         if (ev.judgement === 'PERFECT' || ev.type === 'bossDefeat') {
           this.hitStopTimer = 0.036;
         }
         if (ev.phaseChanged && this.boss) {
           this.addFloatingText(`PHASE ${this.boss.phase}!`, PLAYER_X, 120, PALETTE.MAGENTA);
+          this.vfx.addShake(11);
           if (this.boss.phase === 2 && this.hazards.length < 2) {
             this.hazards.push(...createHazards([{ type: 'arcGate', lane: LANES.LEFT, period: 3.4, activeDuration: 0.85, phaseOffset: 1.5 }]));
           } else if (this.boss.phase === 3 && this.hazards.length < 3) {
@@ -356,12 +369,17 @@ export class GameEngine {
         this.#emit(ev.type, ev);
       } else if (ev.type === 'blocked') {
         this.addFloatingText('GUARDED!', ev.x, ev.y, PALETTE.RED);
+        this.vfx.burst(ev.x, ev.y + 26, { color: PALETTE.CYAN, count: 6 });
         this.#emit('blocked', ev);
       } else if (ev.type === 'playerHit') {
         this.addFloatingText('-1 HP', PLAYER_X, 290, PALETTE.RED);
+        this.vfx.burst(PLAYER_X, 360, { color: PALETTE.RED, count: 14, ring: true });
+        this.vfx.addShake(10);
         this.#emit('playerHit', ev);
       } else if (ev.type === 'hazardShock') {
         this.addFloatingText('SHOCKED!', PLAYER_X, 285, PALETTE.MAGENTA);
+        this.vfx.burst(PLAYER_X, 355, { color: PALETTE.MAGENTA, count: 16, ring: true });
+        this.vfx.addShake(11);
         this.#emit('hazardShock', ev);
       }
     }
@@ -383,9 +401,11 @@ export class GameEngine {
       enemies: this.enemies,
       hazards: this.hazards,
       boss: this.boss,
-      particles: this.particles,
+      particles: this.vfx.particles,
+      rings: this.vfx.rings,
       floatingTexts: this.floatingTexts,
-      shakeOffset: this.shakeOffset,
+      shakeOffset: this.vfx.shakeOffset,
+      levelIntroTimer: this.levelIntroTimer,
       progression: this.store.getSnapshot(),
     };
   }

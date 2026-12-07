@@ -55,8 +55,9 @@ export class ArenaRenderer {
     this.#drawEnemies(ctx, snapshot.enemies || []);
     this.#drawBoss(ctx, snapshot.boss || null);
     this.#drawPlayer(ctx, snapshot.player);
-    this.#drawParticles(ctx, snapshot.particles || []);
+    this.#drawParticles(ctx, snapshot.particles || [], snapshot.rings || []);
     this.#drawFloatingTexts(ctx, snapshot.floatingTexts || []);
+    this.#drawLevelIntroBanner(ctx, snapshot);
     this.#drawTutorialCue(ctx, snapshot);
 
     ctx.restore();
@@ -446,8 +447,54 @@ export class ArenaRenderer {
     ctx.restore();
   }
 
-  #drawParticles() {
-    // Implemented in Phase 8
+  #drawParticles(ctx, particles, rings) {
+    for (const r of rings) {
+      const alpha = Math.max(0, r.ttl / r.maxTtl);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (const p of particles) {
+      const alpha = Math.max(0, p.ttl / p.maxTtl);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+      ctx.restore();
+    }
+  }
+
+  #drawLevelIntroBanner(ctx, snapshot) {
+    const t = snapshot.levelIntroTimer || 0;
+    if (t <= 0 || !snapshot.levelConfig) return;
+
+    const alpha = Math.min(1, t * 1.4);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(7, 11, 24, 0.84)';
+    ctx.fillRect(PLAYER_X - 240, 128, 480, 74);
+    ctx.strokeStyle = PALETTE.CYAN;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(PLAYER_X - 240, 128, 480, 74);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = PALETTE.AMBER;
+    ctx.font = '900 18px Consolas, monospace';
+    ctx.fillText(
+      `LEVEL ${String(snapshot.currentLevelNumber).padStart(2, '0')} — ${snapshot.levelTitle.toUpperCase()}`,
+      PLAYER_X,
+      158
+    );
+    ctx.fillStyle = PALETTE.WHITE;
+    ctx.font = '600 13px Segoe UI, sans-serif';
+    ctx.fillText(snapshot.levelConfig.description, PLAYER_X, 184);
+    ctx.restore();
   }
 
   #drawFloatingTexts(ctx, floatingTexts) {
