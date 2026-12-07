@@ -90,6 +90,10 @@ html, body {
   color: var(--cyan);
 }
 
+.hud-value.danger-text {
+  color: var(--red);
+}
+
 .hp-bars {
   display: flex;
   gap: 4px;
