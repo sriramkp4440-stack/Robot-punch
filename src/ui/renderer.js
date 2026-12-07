@@ -259,8 +259,72 @@ export class ArenaRenderer {
     // Implemented in Phase 6
   }
 
-  #drawEnemies() {
-    // Implemented in Phase 3 & 4
+  #drawEnemies(ctx, enemies) {
+    for (const enemy of enemies) {
+      if (!enemy.visible) continue;
+      ctx.save();
+      ctx.translate(enemy.x, enemy.y);
+      ctx.rotate(enemy.rotation || 0);
+
+      const dir = enemy.dir; // +1 moving right, -1 moving left
+      const isFlash = enemy.hitFlashTimer > 0;
+      const inStrike = Math.abs(enemy.x - PLAYER_X) <= STRIKE_ZONE.GOOD_MAX;
+
+      // Color identity per robot class
+      const paletteByType = {
+        standard: { body: '#d94862', trim: '#ff8a9e' },
+        sprint: { body: '#ff7b00', trim: '#ffd166' },
+        hopper: { body: '#8f44fd', trim: '#c792ff' },
+        feint: { body: '#00a896', trim: '#70f8ba' },
+        heavy: { body: '#5a6882', trim: '#ffb300' },
+        visor: { body: '#2563eb', trim: '#93c5fd' },
+        phase: { body: '#d946ef', trim: '#f5d0fe' },
+      };
+      const colors = paletteByType[enemy.type] || paletteByType.standard;
+
+      // Shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 24, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Treads / Legs
+      ctx.fillStyle = '#1b2438';
+      ctx.fillRect(-18, -16, 36, 16);
+      ctx.fillStyle = colors.trim;
+      ctx.fillRect(-14, -6, 8, 4);
+      ctx.fillRect(6, -6, 8, 4);
+
+      // Chassis
+      const w = enemy.type === 'heavy' ? 46 : 38;
+      const h = enemy.type === 'heavy' ? 54 : 46;
+      ctx.fillStyle = isFlash ? '#ffffff' : colors.body;
+      ctx.strokeStyle = inStrike ? PALETTE.AMBER : colors.trim;
+      ctx.lineWidth = inStrike ? 3 : 1.5;
+      ctx.fillRect(-w / 2, -16 - h, w, h);
+      ctx.strokeRect(-w / 2, -16 - h, w, h);
+
+      // Visor / Guard shield indicator
+      if (enemy.type === 'visor' && !enemy.visorOpen) {
+        ctx.fillStyle = PALETTE.CYAN;
+        ctx.fillRect(dir > 0 ? w / 2 - 4 : -w / 2 - 6, -16 - h + 4, 10, h - 8);
+      } else {
+        ctx.fillStyle = isFlash ? PALETTE.AMBER : '#0b1020';
+        ctx.fillRect(dir > 0 ? 0 : -14, -16 - h + 10, 14, 10);
+        ctx.fillStyle = PALETTE.AMBER;
+        ctx.fillRect(dir > 0 ? 4 : -10, -16 - h + 13, 6, 4);
+      }
+
+      // Multi-HP pip indicator for Armored Heavy
+      if (enemy.maxHp > 1 && enemy.hp > 0) {
+        for (let i = 0; i < enemy.maxHp; i++) {
+          ctx.fillStyle = i < enemy.hp ? PALETTE.AMBER : 'rgba(255,255,255,0.2)';
+          ctx.fillRect(-12 + i * 14, -26 - h, 10, 5);
+        }
+      }
+
+      ctx.restore();
+    }
   }
 
   #drawBoss() {
@@ -271,8 +335,19 @@ export class ArenaRenderer {
     // Implemented in Phase 8
   }
 
-  #drawFloatingTexts() {
-    // Implemented in Phase 3 & 8
+  #drawFloatingTexts(ctx, floatingTexts) {
+    for (const ft of floatingTexts) {
+      const alpha = Math.max(0, Math.min(1, ft.ttl / ft.maxTtl));
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = '900 16px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#050814';
+      ctx.fillText(ft.text, ft.x + 1.5, ft.y + 1.5);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
   }
 
   #drawTutorialCue(ctx, snapshot) {
