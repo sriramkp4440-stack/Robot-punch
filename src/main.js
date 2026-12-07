@@ -40,6 +40,7 @@ function bootstrap() {
 
   input.bindTouchButton(document.getElementById('touch-left'), LANES.LEFT);
   input.bindTouchButton(document.getElementById('touch-right'), LANES.RIGHT);
+  input.bindCanvasTap(canvas);
 
   engine.subscribe((eventType, snap, payload) => {
     switch (eventType) {

@@ -2,7 +2,8 @@ import { LANES } from '../core/constants.js';
 
 /**
  * Unified keyboard and pointer/touch input manager.
- * Properly cleans up event listeners on destroy() to avoid leaks.
+ * Supports keyboard, dedicated touch arcade pads, and direct canvas left/right taps.
+ * Properly cleans up all listeners on destroy() to prevent memory leaks.
  */
 export class InputManager {
   constructor({
@@ -17,7 +18,7 @@ export class InputManager {
     this.onPause = onPause;
     this.onRestart = onRestart;
     this.target = target;
-    this.boundTouchElements = [];
+    this.cleanupCallbacks = [];
 
     this._boundKeyDown = this.#handleKeyDown.bind(this);
     if (this.target && typeof this.target.addEventListener === 'function') {
@@ -61,29 +62,60 @@ export class InputManager {
     if (!element) return;
     const onDown = (event) => {
       event.preventDefault();
-      element.classList.add('pressed');
+      element.classList?.add('pressed');
       this.onPunch?.(lane);
     };
     const onUp = () => {
-      element.classList.remove('pressed');
+      element.classList?.remove('pressed');
     };
+    const onContext = (event) => event.preventDefault();
+
     element.addEventListener('pointerdown', onDown);
     element.addEventListener('pointerup', onUp);
     element.addEventListener('pointercancel', onUp);
     element.addEventListener('pointerleave', onUp);
-    this.boundTouchElements.push({ element, onDown, onUp });
+    element.addEventListener('contextmenu', onContext);
+
+    this.cleanupCallbacks.push(() => {
+      element.removeEventListener('pointerdown', onDown);
+      element.removeEventListener('pointerup', onUp);
+      element.removeEventListener('pointercancel', onUp);
+      element.removeEventListener('pointerleave', onUp);
+      element.removeEventListener('contextmenu', onContext);
+    });
+  }
+
+  /**
+   * Allows players on touch or mouse devices to tap directly on the left/right
+   * half of the arena canvas to punch that side.
+   */
+  bindCanvasTap(canvas) {
+    if (!canvas) return;
+    const onDown = (event) => {
+      event.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const relX = event.clientX - rect.left;
+      const lane = relX < rect.width / 2 ? LANES.LEFT : LANES.RIGHT;
+      this.onPunch?.(lane);
+    };
+    const onContext = (event) => event.preventDefault();
+
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('contextmenu', onContext);
+
+    this.cleanupCallbacks.push(() => {
+      canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('contextmenu', onContext);
+    });
   }
 
   destroy() {
     if (this.target && typeof this.target.removeEventListener === 'function') {
       this.target.removeEventListener('keydown', this._boundKeyDown);
     }
-    for (const { element, onDown, onUp } of this.boundTouchElements) {
-      element.removeEventListener('pointerdown', onDown);
-      element.removeEventListener('pointerup', onUp);
-      element.removeEventListener('pointercancel', onUp);
-      element.removeEventListener('pointerleave', onUp);
+    for (const cleanup of this.cleanupCallbacks) {
+      cleanup();
     }
-    this.boundTouchElements = [];
+    this.cleanupCallbacks = [];
   }
 }
