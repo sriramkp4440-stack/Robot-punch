@@ -8,7 +8,7 @@ import {
   PALETTE,
   PLAYER_CONFIG,
   PLAYER_X,
-  TIMEOUT_RESTART_DELAY,
+  SECOND_CHANCE_RESTART_DELAY,
   TOTAL_LEVELS,
 } from './constants.js';
 import { ProgressionStore } from './storage.js';
@@ -49,6 +49,7 @@ export class GameEngine {
     this.hitStopTimer = 0;
     this.autoRestartTimer = 0;
     this.pendingLevelTimeBonus = null;
+    this.secondChanceUsed = false;
 
     this.run = this.#createEmptyRun(1);
     this.listeners = new Set();
@@ -101,11 +102,13 @@ export class GameEngine {
 
   openMenu() {
     this.autoRestartTimer = 0;
+    this.secondChanceUsed = false;
     this.setState(GAME_STATES.MENU);
   }
 
   openLevelSelect() {
     this.autoRestartTimer = 0;
+    this.secondChanceUsed = false;
     this.setState(GAME_STATES.LEVEL_SELECT);
   }
 
@@ -205,7 +208,13 @@ export class GameEngine {
 
   restartLevel() {
     if (this.state === GAME_STATES.GAME_OVER) {
-      return this.startLevel(1);
+      this.autoRestartTimer = 0;
+      if (this.secondChanceUsed) {
+        this.secondChanceUsed = false;
+        return this.startLevel(1);
+      }
+      this.secondChanceUsed = true;
+      return this.startLevel(this.currentLevelNumber, this.levelConfig);
     }
     if (!this.store.isLevelUnlocked(this.currentLevelNumber)) {
       return this.startLevel(1);
@@ -215,6 +224,7 @@ export class GameEngine {
 
   completeCurrentLevel() {
     if (this.state !== GAME_STATES.PLAYING) return false;
+    this.secondChanceUsed = false;
     this.run.timeBonusAwarded = 0;
     if (
       this.currentLevelNumber < TOTAL_LEVELS &&
@@ -245,9 +255,8 @@ export class GameEngine {
     this.run.failReason = reason;
     if (reason === 'TIME EXPIRED') {
       this.pendingLevelTimeBonus = null;
-      this.store.resetAllProgress();
-      this.autoRestartTimer = TIMEOUT_RESTART_DELAY;
     }
+    this.autoRestartTimer = this.secondChanceUsed ? SECOND_CHANCE_RESTART_DELAY : 0;
     this.setState(GAME_STATES.GAME_OVER, { reason });
     return true;
   }
@@ -305,6 +314,7 @@ export class GameEngine {
     if (this.state === GAME_STATES.GAME_OVER && this.autoRestartTimer > 0) {
       this.autoRestartTimer = Math.max(0, this.autoRestartTimer - dt);
       if (this.autoRestartTimer === 0) {
+        this.secondChanceUsed = false;
         this.startLevel(1);
       }
       return;
@@ -460,6 +470,7 @@ export class GameEngine {
         ...progression.settings,
         effectsEnabled: progression.audio.effectsEnabled,
       },
+      secondChanceUsed: this.secondChanceUsed,
     };
   }
 }

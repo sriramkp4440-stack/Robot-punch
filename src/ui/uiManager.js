@@ -170,11 +170,18 @@ export class UIManager {
       this.#renderCompleteStats(snap);
     } else if (snap.state === GAME_STATES.GAME_OVER) {
       this.#renderGameOverStats(snap);
-      const isTimeout = snap.run.failReason === 'TIME EXPIRED';
-      document.getElementById('gameover-restart-note')?.classList.toggle('hidden', !isTimeout);
+      const restartNote = document.getElementById('gameover-restart-note');
+      if (restartNote) {
+        restartNote.textContent = snap.secondChanceUsed
+          ? 'Second chance used. Restarting from Level 1...'
+          : 'You have one second chance to retry this level.';
+        restartNote.classList.remove('hidden');
+      }
       const retryBtn = document.getElementById('btn-retry');
       if (retryBtn) {
-        retryBtn.textContent = 'RESTART FROM LEVEL 1';
+        retryBtn.textContent = snap.secondChanceUsed
+          ? 'RESTART FROM LEVEL 1'
+          : `SECOND CHANCE: RETRY LEVEL ${snap.currentLevelNumber}`;
       }
     } else if (snap.state === GAME_STATES.VICTORY) {
       this.#renderVictoryStats(snap);
