@@ -18,7 +18,7 @@ export function createDefaultSave() {
     },
     settings: {
       theme: 'cyber',
-      backgroundColor: '#070b18',
+      backgroundColor: '#101a20',
       avatar: 'classic',
     },
   };

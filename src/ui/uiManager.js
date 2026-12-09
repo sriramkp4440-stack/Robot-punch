@@ -77,6 +77,7 @@ export class UIManager {
     if (avatarInput) avatarInput.value = save.settings.avatar;
     if (effectsInput) effectsInput.checked = save.audio.effectsEnabled;
     if (volumeInput) volumeInput.value = String(save.audio.sfxVolume);
+    this.#applyAppearance();
   }
 
   #applyAppearance() {

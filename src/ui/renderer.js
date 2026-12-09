@@ -75,7 +75,7 @@ export class ArenaRenderer {
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
     // Subtle cyber-dojo vertical light columns
-    ctx.fillStyle = 'rgba(0, 229, 255, 0.04)';
+    ctx.fillStyle = 'rgba(113, 229, 210, 0.035)';
     for (let x = 80; x < CANVAS_WIDTH; x += 160) {
       ctx.fillRect(x, 0, 2, ARENA_FLOOR_Y);
     }
@@ -110,8 +110,8 @@ export class ArenaRenderer {
 
     // Level banner watermark
     if (snapshot.levelTitle) {
-      ctx.fillStyle = 'rgba(140, 155, 196, 0.28)';
-      ctx.font = 'bold 14px Consolas, monospace';
+      ctx.fillStyle = 'rgba(154, 173, 179, 0.30)';
+      ctx.font = '600 14px Bahnschrift, "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(
         `SECTOR ${String(snapshot.currentLevelNumber || 1).padStart(2, '0')} // ${snapshot.levelTitle.toUpperCase()}`,
@@ -140,14 +140,14 @@ export class ArenaRenderer {
           (dir === 1 && player.facing === LANES.RIGHT));
 
       // GOOD zone bracket
-      ctx.fillStyle = isActiveSide ? 'rgba(0, 229, 255, 0.18)' : 'rgba(0, 229, 255, 0.08)';
+      ctx.fillStyle = isActiveSide ? 'rgba(113, 229, 210, 0.18)' : 'rgba(113, 229, 210, 0.08)';
       ctx.fillRect(goodLeft, ARENA_FLOOR_Y - 102, goodW, 98);
 
       // PERFECT core zone
-      ctx.fillStyle = isActiveSide ? 'rgba(46, 229, 157, 0.32)' : 'rgba(255, 179, 0, 0.14)';
+      ctx.fillStyle = isActiveSide ? 'rgba(139, 214, 173, 0.28)' : 'rgba(243, 199, 122, 0.12)';
       ctx.fillRect(perfLeft, ARENA_FLOOR_Y - 102, perfW, 98);
 
-      ctx.strokeStyle = isActiveSide ? PALETTE.CYAN : 'rgba(0, 229, 255, 0.45)';
+      ctx.strokeStyle = isActiveSide ? PALETTE.CYAN : 'rgba(113, 229, 210, 0.42)';
       ctx.lineWidth = 2;
       ctx.strokeRect(goodLeft, ARENA_FLOOR_Y - 102, goodW, 98);
 
@@ -155,8 +155,8 @@ export class ArenaRenderer {
       ctx.lineWidth = 1.5;
       ctx.strokeRect(perfLeft, ARENA_FLOOR_Y - 102, perfW, 98);
 
-      ctx.fillStyle = 'rgba(255, 179, 0, 0.72)';
-      ctx.font = 'bold 10px Consolas, monospace';
+      ctx.fillStyle = 'rgba(243, 199, 122, 0.82)';
+      ctx.font = '700 10px Bahnschrift, "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('STRIKE', (perfMin + perfMax) / 2, ARENA_FLOOR_Y - 108);
     };
@@ -189,7 +189,7 @@ export class ArenaRenderer {
     ctx.fill();
 
     // Legs / Thruster base
-    ctx.fillStyle = '#1f2f5c';
+    ctx.fillStyle = '#26383d';
     const legWidth = avatar === 'sentinel' ? 16 : 14;
     ctx.fillRect(px - 18, py - 24, legWidth, 24);
     ctx.fillRect(px + 4, py - 24, legWidth, 24);
@@ -202,12 +202,12 @@ export class ArenaRenderer {
       player.hitFlashTimer > 0
         ? PALETTE.RED
         : player.action === PLAYER_ACTION.WHIFF_RECOVERY
-        ? '#5b688a'
+        ? '#53666b'
         : avatar === 'sentinel'
-        ? '#34415c'
+        ? '#293b40'
         : avatar === 'chibi'
-        ? '#40599a'
-        : '#2a407a';
+        ? '#354c51'
+        : '#2d4147';
     ctx.fillStyle = bodyColor;
     ctx.strokeStyle = accent;
     ctx.lineWidth = 2;
@@ -220,7 +220,7 @@ export class ArenaRenderer {
       ctx.fillRect(px - bodyWidth / 2, py - 74, bodyWidth, 52);
       ctx.strokeRect(px - bodyWidth / 2, py - 74, bodyWidth, 52);
       if (avatar === 'sentinel') {
-        ctx.fillStyle = '#202c43';
+        ctx.fillStyle = '#1d2c31';
         ctx.fillRect(px - 34, py - 70, 10, 28);
         ctx.fillRect(px + 24, py - 70, 10, 28);
       }
@@ -233,7 +233,7 @@ export class ArenaRenderer {
     ctx.fill();
 
     // Head & glowing visor
-    ctx.fillStyle = avatar === 'sentinel' ? '#26334d' : '#334d94';
+    ctx.fillStyle = avatar === 'sentinel' ? '#22353a' : '#31494d';
     const headWidth = avatar === 'chibi' ? 42 : avatar === 'sentinel' ? 42 : 36;
     const headX = px - headWidth / 2;
     if (avatar === 'chibi') {
@@ -268,7 +268,7 @@ export class ArenaRenderer {
     const reach = 18 + ext * 76;
 
     // Piston shaft
-    ctx.strokeStyle = '#9db7ff';
+    ctx.strokeStyle = '#9bb8b4';
     ctx.lineWidth = 8;
     ctx.beginPath();
     ctx.moveTo(armBaseX, armY);
@@ -316,13 +316,13 @@ export class ArenaRenderer {
         ctx.fillRect(left + w / 2 - 22, ARENA_FLOOR_Y - 126, 44, 10);
 
         if (h.phase === 'WARNING') {
-          ctx.fillStyle = 'rgba(255, 179, 0, 0.25)';
+          ctx.fillStyle = 'rgba(243, 199, 122, 0.20)';
           ctx.fillRect(left, ARENA_FLOOR_Y - 116, w, 112);
           ctx.strokeStyle = PALETTE.AMBER;
           ctx.lineWidth = 2;
           ctx.strokeRect(left, ARENA_FLOOR_Y - 116, w, 112);
         } else if (h.phase === 'ACTIVE') {
-          ctx.fillStyle = 'rgba(255, 46, 147, 0.34)';
+          ctx.fillStyle = 'rgba(233, 142, 183, 0.26)';
           ctx.fillRect(left, ARENA_FLOOR_Y - 116, w, 112);
           ctx.strokeStyle = PALETTE.MAGENTA;
           ctx.lineWidth = 3;
@@ -348,7 +348,7 @@ export class ArenaRenderer {
         ctx.fillRect(h.x - 8, 86, 16, 6);
 
         // Sweeping beam
-        ctx.fillStyle = 'rgba(255, 46, 147, 0.36)';
+        ctx.fillStyle = 'rgba(233, 142, 183, 0.28)';
         ctx.fillRect(left, 92, h.width, ARENA_FLOOR_Y - 92);
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(h.x - 2, 92, 4, ARENA_FLOOR_Y - 92);
@@ -359,10 +359,10 @@ export class ArenaRenderer {
           const left = Math.min(zA, zB);
           const w = Math.abs(zB - zA);
           if (h.phase === 'WARNING') {
-            ctx.fillStyle = 'rgba(255, 179, 0, 0.35)';
+            ctx.fillStyle = 'rgba(243, 199, 122, 0.28)';
             ctx.fillRect(left, ARENA_FLOOR_Y - 18, w, 18);
           } else if (h.phase === 'ACTIVE') {
-            ctx.fillStyle = 'rgba(255, 46, 147, 0.45)';
+            ctx.fillStyle = 'rgba(233, 142, 183, 0.34)';
             ctx.fillRect(left, ARENA_FLOOR_Y - 96, w, 96);
           }
         };
@@ -485,7 +485,7 @@ export class ArenaRenderer {
 
     if (isTelegraph) {
       ctx.fillStyle = PALETTE.AMBER;
-      ctx.font = '900 14px Consolas, monospace';
+      ctx.font = '700 14px Bahnschrift, "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(`! COUNTER ${boss.lane.toUpperCase()} !`, 0, -126);
     }
@@ -523,7 +523,7 @@ export class ArenaRenderer {
     const alpha = Math.min(1, t * 1.4);
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.fillStyle = 'rgba(7, 11, 24, 0.84)';
+    ctx.fillStyle = 'rgba(10, 17, 21, 0.88)';
     ctx.fillRect(PLAYER_X - 240, 128, 480, 74);
     ctx.strokeStyle = PALETTE.CYAN;
     ctx.lineWidth = 2;
@@ -531,14 +531,14 @@ export class ArenaRenderer {
 
     ctx.textAlign = 'center';
     ctx.fillStyle = PALETTE.AMBER;
-    ctx.font = '900 18px Consolas, monospace';
+    ctx.font = '700 18px Bahnschrift, "Segoe UI", sans-serif';
     ctx.fillText(
       `LEVEL ${String(snapshot.currentLevelNumber).padStart(2, '0')} — ${snapshot.levelTitle.toUpperCase()}`,
       PLAYER_X,
       158
     );
     ctx.fillStyle = PALETTE.WHITE;
-    ctx.font = '600 13px Segoe UI, sans-serif';
+    ctx.font = '500 13px Bahnschrift, "Segoe UI", sans-serif';
     ctx.fillText(snapshot.levelConfig.description, PLAYER_X, 184);
     ctx.restore();
   }
@@ -548,7 +548,7 @@ export class ArenaRenderer {
       const alpha = Math.max(0, Math.min(1, ft.ttl / ft.maxTtl));
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.font = '900 16px Consolas, monospace';
+      ctx.font = '700 16px Bahnschrift, "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#050814';
       ctx.fillText(ft.text, ft.x + 1.5, ft.y + 1.5);
@@ -561,7 +561,7 @@ export class ArenaRenderer {
   #drawTutorialCue(ctx, snapshot) {
     if (snapshot.currentLevelNumber === 1 && snapshot.player?.action === PLAYER_ACTION.IDLE) {
       ctx.fillStyle = 'rgba(244, 247, 255, 0.78)';
-      ctx.font = 'bold 14px Segoe UI, sans-serif';
+      ctx.font = '600 14px Bahnschrift, "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(
         'PRESS [A / ←] OR [D / →] WHEN A BOT ENTERS THE STRIKE BRACKET',

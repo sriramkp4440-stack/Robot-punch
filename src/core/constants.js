@@ -16,12 +16,12 @@ export const THEME_IDS = Object.freeze(['cyber', 'ember', 'forest']);
 export const AVATAR_IDS = Object.freeze(['classic', 'sentinel', 'chibi']);
 export const THEME_CONFIG = Object.freeze({
   cyber: Object.freeze({
-    accent: '#00e5ff',
-    bgTop: '#070b18',
-    bgBottom: '#111936',
-    grid: '#1c2b59',
-    rail: '#2b3e78',
-    robot: '#00e5ff',
+    accent: '#71e5d2',
+    bgTop: '#101a20',
+    bgBottom: '#18262b',
+    grid: '#29474a',
+    rail: '#3a6260',
+    robot: '#71e5d2',
   }),
   ember: Object.freeze({
     accent: '#ff8a3d',
@@ -103,15 +103,15 @@ export const SCORE_CONFIG = Object.freeze({
 export const STORAGE_KEY = 'robot_punch_g0110_save_v1';
 
 export const PALETTE = Object.freeze({
-  BG_TOP: '#070b18',
-  BG_BOTTOM: '#111936',
-  GRID: '#1c2b59',
-  RAIL: '#2b3e78',
-  CYAN: '#00e5ff',
-  AMBER: '#ffb300',
-  MAGENTA: '#ff2e93',
-  GREEN: '#2ee59d',
-  RED: '#ff4757',
-  WHITE: '#f4f7ff',
-  MUTED: '#8c9bc4',
+  BG_TOP: '#101a20',
+  BG_BOTTOM: '#18262b',
+  GRID: '#29474a',
+  RAIL: '#3a6260',
+  CYAN: '#71e5d2',
+  AMBER: '#f3c77a',
+  MAGENTA: '#e98eb7',
+  GREEN: '#8bd6ad',
+  RED: '#f47e87',
+  WHITE: '#edf4f3',
+  MUTED: '#9aadb3',
 });

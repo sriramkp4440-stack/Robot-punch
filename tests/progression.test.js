@@ -63,7 +63,7 @@ test('Game appearance and sound-effect preferences are validated and persisted',
     settings: { theme: 'invalid', backgroundColor: 'red', avatar: 'invalid' },
   });
   assert.equal(sanitized.settings.theme, 'cyber');
-  assert.equal(sanitized.settings.backgroundColor, '#070b18');
+  assert.equal(sanitized.settings.backgroundColor, '#101a20');
   assert.equal(sanitized.settings.avatar, 'classic');
 });
 
