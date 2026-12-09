@@ -28,15 +28,21 @@ test('AudioManager handles headless/non-browser environments and mute toggle saf
   const audio = new AudioManager({ store });
 
   assert.equal(audio.isMuted(), false);
+  assert.equal(audio.getBgmVolume(), 0.45);
+  audio.setIntensity('boss');
+  assert.equal(audio.bgmIntensity, 'boss');
+  audio.setIntensity('invalid');
+  assert.equal(audio.bgmIntensity, 'heroic');
   assert.equal(audio.toggleMute(), true);
   assert.equal(audio.isMuted(), true);
 
-  // Calling SFX methods without window/AudioContext must not throw
+  // Calling SFX & BGM methods without window/AudioContext must not throw
   audio.playUiClick();
   audio.playPunchWhoosh();
   audio.playHit(true);
   audio.playDefeat();
   audio.playLevelComplete();
   audio.playGameOver();
+  audio.startBGM();
   audio.stopBGM();
 });

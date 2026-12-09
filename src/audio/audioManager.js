@@ -1,15 +1,19 @@
 /**
  * Procedural Web Audio synthesizer for ROBOT PUNCH (Arcade G0110 Core).
- * Zero external copyrighted audio assets; handles browser autoplay policies safely.
+ * Features a multi-layer cinematic action BGM (sub-bass, orchestral pad chords,
+ * taiko/snare percussion, and heroic lead) with zero external copyrighted assets.
  */
 export class AudioManager {
   constructor({ store = null } = {}) {
     this.store = store;
     this.ctx = null;
+    this.noiseBuffer = null;
+    this.bgmBus = null;
     this.unlocked = false;
     this.bgmTimer = null;
     this.bgmStep = 0;
     this.bgmPlaying = false;
+    this.bgmIntensity = 'heroic'; // 'heroic' | 'tense' | 'boss'
   }
 
   isMuted() {
@@ -28,6 +32,24 @@ export class AudioManager {
     return this.store?.getSnapshot().audio?.bgmVolume ?? 0.45;
   }
 
+  setBgmVolume(volume) {
+    if (this.bgmBus && this.ctx) {
+      const target = this.isMuted() ? 0 : Math.max(0, Math.min(1, volume));
+      this.bgmBus.gain.setTargetAtTime(target, this.ctx.currentTime, 0.03);
+    }
+  }
+
+  setIntensity(mode = 'heroic') {
+    const valid = mode === 'boss' || mode === 'tense' ? mode : 'heroic';
+    if (this.bgmIntensity !== valid) {
+      this.bgmIntensity = valid;
+      if (this.bgmPlaying) {
+        this.stopBGM();
+        this.startBGM();
+      }
+    }
+  }
+
   unlock() {
     if (typeof window === 'undefined') return false;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -35,6 +57,10 @@ export class AudioManager {
 
     if (!this.ctx) {
       this.ctx = new AudioCtx();
+      this.bgmBus = this.ctx.createGain();
+      this.bgmBus.gain.value = this.isMuted() ? 0 : this.getBgmVolume();
+      this.bgmBus.connect(this.ctx.destination);
+      this.noiseBuffer = this.#createNoiseBuffer();
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
@@ -43,12 +69,25 @@ export class AudioManager {
     return true;
   }
 
+  #createNoiseBuffer() {
+    if (!this.ctx) return null;
+    const length = Math.floor(this.ctx.sampleRate * 0.25);
+    const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    return buffer;
+  }
+
   toggleMute() {
     if (!this.store) return false;
     const next = !this.isMuted();
     this.store.setAudioSettings({ muted: next });
     if (next) {
       this.stopBGM();
+    } else if (this.bgmBus && this.ctx) {
+      this.bgmBus.gain.setTargetAtTime(this.getBgmVolume(), this.ctx.currentTime, 0.02);
     }
     return next;
   }
@@ -136,40 +175,195 @@ export class AudioManager {
     });
   }
 
+  /**
+   * Starts the multi-layer cinematic action BGM loop (64-step 4-bar minor score: Am - F - Dm - E).
+   */
   startBGM() {
     if (this.bgmPlaying || this.isMuted() || typeof window === 'undefined') return;
     if (!this.unlocked) return;
 
     this.bgmPlaying = true;
-    const bassNotes = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83];
-    const leadNotes = [440, 0, 523.25, 0, 587.33, 659.25, 523.25, 440];
+    this.setBgmVolume(this.getBgmVolume());
+
+    // 4 bars x 16 sixteenth-note steps: Am -> F -> Dm -> E
+    const barRoots = [110.0, 87.31, 73.42, 82.41]; // A2, F2, D2, E2
+    const barChords = [
+      [220.0, 261.63, 329.63], // Am
+      [174.61, 220.0, 261.63], // F
+      [146.83, 174.61, 220.0], // Dm
+      [164.81, 207.65, 246.94], // E major (tension)
+    ];
+    const leadPattern = [
+      440, 0, 523.25, 0, 659.25, 0, 587.33, 523.25, 440, 0, 392.0, 440, 523.25, 0, 493.88, 0,
+      349.23, 0, 440, 0, 523.25, 0, 659.25, 587.33, 523.25, 0, 440, 0, 392.0, 0, 440, 0,
+      293.66, 0, 349.23, 0, 440, 0, 587.33, 523.25, 493.88, 0, 440, 0, 392.0, 0, 349.23, 0,
+      329.63, 0, 415.3, 0, 493.88, 0, 659.25, 0, 587.33, 523.25, 493.88, 440, 415.3, 0, 493.88, 0,
+    ];
+
+    const stepMs = this.bgmIntensity === 'boss' ? 102 : this.bgmIntensity === 'tense' ? 112 : 122;
 
     this.bgmTimer = window.setInterval(() => {
       if (this.isMuted() || !this.ctx || this.ctx.state !== 'running') return;
-      const step = this.bgmStep % bassNotes.length;
-      const bgmScale = this.getBgmVolume() * 0.16;
+      const step = this.bgmStep % 64;
+      const bar = Math.floor(step / 16);
+      const stepInBar = step % 16;
+      const root = barRoots[bar];
 
-      this.#bgmNote(bassNotes[step], 0.16, 'triangle', bgmScale);
-      if (leadNotes[step] > 0 && this.bgmStep % 2 === 0) {
-        this.#bgmNote(leadNotes[step], 0.11, 'square', bgmScale * 0.55);
+      // 1. Cinematic orchestral brass/string pad on each bar downbeat
+      if (stepInBar === 0) {
+        this.#playPadChord(barChords[bar], stepMs * 15 / 1000);
       }
+
+      // 2. Driving filtered sub-bass ostinato (16th-note cinematic pulse)
+      const bassMult = stepInBar % 4 === 2 ? 2 : 1;
+      if (stepInBar % 2 === 0 || this.bgmIntensity !== 'heroic') {
+        this.#playBassPulse(root * bassMult, stepMs * 1.4 / 1000, stepInBar % 4 === 0 ? 0.24 : 0.16);
+      }
+
+      // 3. Taiko kick + snare + hi-hat percussion
+      if (stepInBar === 0 || stepInBar === 6 || stepInBar === 8 || (this.bgmIntensity === 'boss' && stepInBar === 14)) {
+        this.#playTaikoKick();
+      }
+      if (stepInBar === 4 || stepInBar === 12) {
+        this.#playSnareHit();
+      }
+      if (stepInBar % 2 === 1) {
+        this.#playHiHat(stepInBar % 4 === 3 ? 0.07 : 0.04);
+      }
+
+      // 4. Heroic film-score lead melody (+ octave harmony in boss intensity)
+      const leadFreq = leadPattern[step];
+      if (leadFreq > 0) {
+        this.#playFilteredVoice(leadFreq, 0.22, 'sawtooth', 0.14, 2100);
+        if (this.bgmIntensity === 'boss') {
+          this.#playFilteredVoice(leadFreq * 2, 0.14, 'triangle', 0.07, 3200);
+        }
+      }
+
       this.bgmStep += 1;
-    }, 185);
+    }, stepMs);
   }
 
-  #bgmNote(freq, duration, type, gainValue) {
-    if (!this.ctx || gainValue <= 0) return;
+  #playPadChord(freqs, duration) {
+    if (!this.ctx || !this.bgmBus) return;
+    const now = this.ctx.currentTime;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(950, now);
+    filter.frequency.linearRampToValueAtTime(1450, now + duration * 0.6);
+    filter.connect(this.bgmBus);
+
+    for (const freq of freqs) {
+      const osc = this.ctx.createOscillator();
+      const amp = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, now);
+      amp.gain.setValueAtTime(0.0001, now);
+      amp.gain.linearRampToValueAtTime(0.045, now + 0.18);
+      amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(amp);
+      amp.connect(filter);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+  }
+
+  #playBassPulse(freq, duration, gainVal) {
+    if (!this.ctx || !this.bgmBus) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const amp = this.ctx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, now);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(520, now);
+    filter.frequency.exponentialRampToValueAtTime(160, now + duration);
+
+    amp.gain.setValueAtTime(gainVal, now);
+    amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(filter);
+    filter.connect(amp);
+    amp.connect(this.bgmBus);
+    osc.start(now);
+    osc.stop(now + duration + 0.01);
+  }
+
+  #playFilteredVoice(freq, duration, type, gainVal, cutoff) {
+    if (!this.ctx || !this.bgmBus) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const amp = this.ctx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(cutoff, now);
+
+    amp.gain.setValueAtTime(gainVal, now);
+    amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(filter);
+    filter.connect(amp);
+    amp.connect(this.bgmBus);
+    osc.start(now);
+    osc.stop(now + duration + 0.01);
+  }
+
+  #playTaikoKick() {
+    if (!this.ctx || !this.bgmBus) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const amp = this.ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-    amp.gain.setValueAtTime(Math.max(0.0001, gainValue), now);
-    amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(125, now);
+    osc.frequency.exponentialRampToValueAtTime(40, now + 0.14);
+    amp.gain.setValueAtTime(0.38, now);
+    amp.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
     osc.connect(amp);
-    amp.connect(this.ctx.destination);
+    amp.connect(this.bgmBus);
     osc.start(now);
-    osc.stop(now + duration + 0.01);
+    osc.stop(now + 0.17);
+  }
+
+  #playSnareHit() {
+    if (!this.ctx || !this.bgmBus || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1800, now);
+    const amp = this.ctx.createGain();
+    amp.gain.setValueAtTime(0.18, now);
+    amp.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+    noise.connect(filter);
+    filter.connect(amp);
+    amp.connect(this.bgmBus);
+    noise.start(now);
+    noise.stop(now + 0.12);
+  }
+
+  #playHiHat(gainVal) {
+    if (!this.ctx || !this.bgmBus || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(6500, now);
+    const amp = this.ctx.createGain();
+    amp.gain.setValueAtTime(gainVal, now);
+    amp.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+    noise.connect(filter);
+    filter.connect(amp);
+    amp.connect(this.bgmBus);
+    noise.start(now);
+    noise.stop(now + 0.05);
   }
 
   stopBGM() {

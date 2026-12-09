@@ -47,6 +47,8 @@ function bootstrap() {
       case 'stateChange':
         ui.onStateChange(snap);
         if (snap.state === GAME_STATES.PLAYING) {
+          const lvl = snap.currentLevelNumber;
+          audio.setIntensity(lvl >= 14 ? 'boss' : lvl >= 8 ? 'tense' : 'heroic');
           audio.startBGM();
         } else {
           audio.stopBGM();

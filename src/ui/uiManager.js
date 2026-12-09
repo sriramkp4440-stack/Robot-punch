@@ -45,6 +45,7 @@ export class UIManager {
     const avatarInput = document.getElementById('pref-avatar');
     const effectsInput = document.getElementById('pref-effects');
     const volumeInput = document.getElementById('pref-sfx-volume');
+    const bgmVolumeInput = document.getElementById('pref-bgm-volume');
 
     themeInput?.addEventListener('change', () => {
       this.store.setGameSettings({ theme: themeInput.value });
@@ -63,6 +64,11 @@ export class UIManager {
     volumeInput?.addEventListener('input', () => {
       this.store.setAudioSettings({ sfxVolume: Number(volumeInput.value) });
     });
+    bgmVolumeInput?.addEventListener('input', () => {
+      const vol = Number(bgmVolumeInput.value);
+      this.store.setAudioSettings({ bgmVolume: vol });
+      this.audio?.setBgmVolume(vol);
+    });
   }
 
   #syncSettings() {
@@ -72,11 +78,13 @@ export class UIManager {
     const avatarInput = document.getElementById('pref-avatar');
     const effectsInput = document.getElementById('pref-effects');
     const volumeInput = document.getElementById('pref-sfx-volume');
+    const bgmVolumeInput = document.getElementById('pref-bgm-volume');
     if (themeInput) themeInput.value = save.settings.theme;
     if (backgroundInput) backgroundInput.value = save.settings.backgroundColor;
     if (avatarInput) avatarInput.value = save.settings.avatar;
     if (effectsInput) effectsInput.checked = save.audio.effectsEnabled;
     if (volumeInput) volumeInput.value = String(save.audio.sfxVolume);
+    if (bgmVolumeInput) bgmVolumeInput.value = String(save.audio.bgmVolume);
     this.#applyAppearance();
   }
 
@@ -124,7 +132,11 @@ export class UIManager {
 
     document.getElementById('btn-mute')?.addEventListener('click', () => {
       if (this.audio) {
-        this.audio.toggleMute();
+        const muted = this.audio.toggleMute();
+        if (!muted && this.engine.state === GAME_STATES.PLAYING) {
+          this.audio.unlock();
+          this.audio.startBGM();
+        }
         this.syncMuteButton();
       }
     });
