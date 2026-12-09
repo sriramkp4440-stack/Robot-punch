@@ -175,10 +175,12 @@ export class UIManager {
       this.#renderCompleteStats(snap);
     } else if (snap.state === GAME_STATES.GAME_OVER) {
       this.#renderGameOverStats(snap);
-      document.getElementById('gameover-restart-note')?.classList.toggle(
-        'hidden',
-        snap.run.failReason !== 'TIME EXPIRED'
-      );
+      const isTimeout = snap.run.failReason === 'TIME EXPIRED';
+      document.getElementById('gameover-restart-note')?.classList.toggle('hidden', !isTimeout);
+      const retryBtn = document.getElementById('btn-retry');
+      if (retryBtn) {
+        retryBtn.textContent = isTimeout ? 'RESTART FROM LEVEL 1' : 'RETRY LEVEL';
+      }
     } else if (snap.state === GAME_STATES.VICTORY) {
       this.#renderVictoryStats(snap);
     }

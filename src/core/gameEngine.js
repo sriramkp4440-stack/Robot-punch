@@ -100,10 +100,12 @@ export class GameEngine {
   }
 
   openMenu() {
+    this.autoRestartTimer = 0;
     this.setState(GAME_STATES.MENU);
   }
 
   openLevelSelect() {
+    this.autoRestartTimer = 0;
     this.setState(GAME_STATES.LEVEL_SELECT);
   }
 
@@ -202,6 +204,9 @@ export class GameEngine {
   }
 
   restartLevel() {
+    if (!this.store.isLevelUnlocked(this.currentLevelNumber)) {
+      return this.startLevel(1);
+    }
     return this.startLevel(this.currentLevelNumber, this.levelConfig);
   }
 
@@ -235,6 +240,11 @@ export class GameEngine {
   failCurrentLevel(reason = 'INTEGRITY DEPLETED') {
     if (this.state !== GAME_STATES.PLAYING) return false;
     this.run.failReason = reason;
+    if (reason === 'TIME EXPIRED') {
+      this.pendingLevelTimeBonus = null;
+      this.store.resetAllProgress();
+      this.autoRestartTimer = TIMEOUT_RESTART_DELAY;
+    }
     this.setState(GAME_STATES.GAME_OVER, { reason });
     return true;
   }
@@ -268,7 +278,6 @@ export class GameEngine {
 
     if (this.run.timeRemaining <= 0) {
       this.failCurrentLevel('TIME EXPIRED');
-      this.autoRestartTimer = TIMEOUT_RESTART_DELAY;
       return;
     }
 

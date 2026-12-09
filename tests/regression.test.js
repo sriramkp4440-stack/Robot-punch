@@ -84,19 +84,25 @@ test('Pause freezes simulation timers and Restart preserves permanent unlocked l
   assert.equal(engine.resume(), true);
   assert.equal(engine.state, GAME_STATES.PLAYING);
 
-  // Simulate Game Over on Level 2, then Restart -> Level 2 remains unlocked and Level 1 stays completed
-  engine.failCurrentLevel('TIME EXPIRED');
+  // Simulate Game Over due to HP depletion on Level 2, then Restart -> Level 2 remains unlocked and Level 1 stays completed
+  engine.failCurrentLevel('ROBOT INTEGRITY DEPLETED');
   assert.equal(engine.state, GAME_STATES.GAME_OVER);
   assert.equal(engine.restartLevel(), true);
   assert.equal(engine.state, GAME_STATES.PLAYING);
+  assert.equal(engine.currentLevelNumber, 2);
   assert.equal(store.isLevelCompleted(1), true);
   assert.equal(store.isLevelUnlocked(2), true);
   assert.equal(store.isLevelUnlocked(3), false);
 });
 
-test('Pause allowance is three per level and timed-out levels restart automatically', () => {
+test('Pause allowance is three per level and timed-out levels lock all other levels and restart from Level 1', () => {
   const store = new ProgressionStore(createMemoryStorage());
-  store.recordLevelWin(1, 1000);
+  store.setGameSettings({ theme: 'ember', backgroundColor: '#112233', avatar: 'sentinel' });
+  for (let i = 1; i <= 4; i++) {
+    store.recordLevelWin(i, 1000);
+  }
+  assert.equal(store.isLevelUnlocked(5), true);
+
   const engine = new GameEngine({ store });
   assert.equal(engine.startLevel(1), true);
 
@@ -107,13 +113,28 @@ test('Pause allowance is three per level and timed-out levels restart automatica
   assert.equal(engine.pause(), false);
   assert.equal(engine.run.pauseCount, 3);
 
-  assert.equal(engine.restartLevel(), true);
-  assert.equal(engine.startLevel(2), true);
+  assert.equal(engine.startLevel(5), true);
   engine.run.timeRemaining = 0.01;
   engine.update(0.05);
   assert.equal(engine.state, GAME_STATES.GAME_OVER);
   assert.equal(engine.run.failReason, 'TIME EXPIRED');
 
+  // All levels other than Level 1 must now be locked
+  assert.equal(store.isLevelUnlocked(1), true);
+  for (let i = 2; i <= TOTAL_LEVELS; i++) {
+    assert.equal(store.isLevelUnlocked(i), false, `Level ${i} should be locked after timeout`);
+    assert.equal(store.isLevelCompleted(i), false);
+    assert.equal(engine.startLevel(i), false);
+  }
+  assert.equal(store.isLevelCompleted(1), false);
+  // Preferences remain preserved
+  assert.deepEqual(store.getSnapshot().settings, {
+    theme: 'ember',
+    backgroundColor: '#112233',
+    avatar: 'sentinel',
+  });
+
+  // Auto-restart timer transitions into Level 1
   for (let i = 0; i < 40; i++) {
     engine.update(0.05);
   }
@@ -121,6 +142,17 @@ test('Pause allowance is three per level and timed-out levels restart automatica
   assert.equal(engine.currentLevelNumber, 1);
   assert.equal(engine.run.timeRemaining, LEVEL_TIME_LIMIT_SEC);
   assert.equal(engine.run.pauseCount, 0);
+
+  // Manual Retry during timeout Game Over also starts Level 1 cleanly
+  store.recordLevelWin(1, 1000);
+  assert.equal(engine.startLevel(2), true);
+  engine.run.timeRemaining = 0.01;
+  engine.update(0.05);
+  assert.equal(engine.state, GAME_STATES.GAME_OVER);
+  assert.equal(store.isLevelUnlocked(2), false);
+  assert.equal(engine.restartLevel(), true);
+  assert.equal(engine.state, GAME_STATES.PLAYING);
+  assert.equal(engine.currentLevelNumber, 1);
 });
 
 test('Core constants sanity: player center and strike zone geometry are non-overlapping', () => {

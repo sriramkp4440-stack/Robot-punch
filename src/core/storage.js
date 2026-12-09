@@ -240,8 +240,10 @@ export class ProgressionStore {
 
   resetAllProgress() {
     const preservedAudio = { ...this.data.audio };
+    const preservedSettings = { ...this.data.settings };
     this.data = createDefaultSave();
     this.data.audio = preservedAudio;
+    this.data.settings = preservedSettings;
     this.save();
   }
 }
