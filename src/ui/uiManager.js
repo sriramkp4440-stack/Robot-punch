@@ -96,6 +96,9 @@ export class UIManager {
     };
 
     click('btn-start', () => {
+      this.engine.startLevel(1);
+    });
+    click('btn-continue', () => {
       const targetLevel = this.store.getSnapshot().unlockedUpTo;
       this.engine.startLevel(targetLevel);
     });
@@ -153,11 +156,17 @@ export class UIManager {
 
     const startBtn = document.getElementById('btn-start');
     if (startBtn) {
+      startBtn.textContent = 'START GAME (LEVEL 1)';
+    }
+
+    const continueBtn = document.getElementById('btn-continue');
+    if (continueBtn) {
       const nextLvl = snap.progression.unlockedUpTo;
-      startBtn.textContent =
-        snap.progression.completedLevels.length === 0
-          ? 'START GAME (LEVEL 1)'
-          : `CONTINUE (LEVEL ${nextLvl})`;
+      const canContinue = nextLvl > 1;
+      continueBtn.classList.toggle('hidden', !canContinue);
+      if (canContinue) {
+        continueBtn.textContent = `CONTINUE (LEVEL ${nextLvl})`;
+      }
     }
 
     if (snap.state === GAME_STATES.LEVEL_SELECT) {
