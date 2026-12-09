@@ -15,7 +15,7 @@ A fast, responsive 2D HTML5 Canvas arcade game built with vanilla JavaScript ES 
   - Dedicated **PUNCH LEFT** and **PUNCH RIGHT** arcade touch pads
   - Direct Left/Right tap on the arena canvas
 - Pause is limited to **3 times per level**. If an app/phone interruption lasts **5 minutes**, the current level restarts; returning sooner resumes play when the game was running before the interruption.
-- Every level starts with a **3-minute countdown**. Clear a level in under **1 minute 30 seconds** to add **3 minutes** to the next level. If time runs out, the failure screen appears and the game automatically restarts at Level 1 after 2 seconds. Survival levels are completed by surviving until their timer ends.
+- Every level starts with a **3-minute countdown**. Clear a level in under **1 minute 30 seconds** to add **3 minutes** to the next level. If time runs out, the failure screen appears and the game automatically restarts at Level 1 after 2 seconds. Restarting from the game-over screen also begins at Level 1. Survival levels are completed by surviving until their timer ends.
 - Use **Game Settings** on the main menu to choose a theme, arena background color, robot avatar, and sound-effect volume/on-off state. Settings are saved in the browser.
 
 ## 15-Level Progression

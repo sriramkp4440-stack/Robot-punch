@@ -188,7 +188,7 @@ export class UIManager {
       document.getElementById('gameover-restart-note')?.classList.toggle('hidden', !isTimeout);
       const retryBtn = document.getElementById('btn-retry');
       if (retryBtn) {
-        retryBtn.textContent = isTimeout ? 'RESTART FROM LEVEL 1' : 'RETRY LEVEL';
+        retryBtn.textContent = 'RESTART FROM LEVEL 1';
       }
     } else if (snap.state === GAME_STATES.VICTORY) {
       this.#renderVictoryStats(snap);

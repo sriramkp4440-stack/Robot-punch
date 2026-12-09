@@ -204,6 +204,9 @@ export class GameEngine {
   }
 
   restartLevel() {
+    if (this.state === GAME_STATES.GAME_OVER) {
+      return this.startLevel(1);
+    }
     if (!this.store.isLevelUnlocked(this.currentLevelNumber)) {
       return this.startLevel(1);
     }

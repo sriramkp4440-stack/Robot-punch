@@ -84,12 +84,12 @@ test('Pause freezes simulation timers and Restart preserves permanent unlocked l
   assert.equal(engine.resume(), true);
   assert.equal(engine.state, GAME_STATES.PLAYING);
 
-  // Simulate Game Over due to HP depletion on Level 2, then Restart -> Level 2 remains unlocked and Level 1 stays completed
+  // Restarting after Game Over returns to Level 1 without losing saved progression.
   engine.failCurrentLevel('ROBOT INTEGRITY DEPLETED');
   assert.equal(engine.state, GAME_STATES.GAME_OVER);
   assert.equal(engine.restartLevel(), true);
   assert.equal(engine.state, GAME_STATES.PLAYING);
-  assert.equal(engine.currentLevelNumber, 2);
+  assert.equal(engine.currentLevelNumber, 1);
   assert.equal(store.isLevelCompleted(1), true);
   assert.equal(store.isLevelUnlocked(2), true);
   assert.equal(store.isLevelUnlocked(3), false);
