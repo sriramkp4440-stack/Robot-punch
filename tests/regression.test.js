@@ -102,8 +102,9 @@ test('Pause freezes simulation timers and Restart preserves permanent unlocked l
   assert.equal(engine.state, GAME_STATES.PLAYING);
   assert.equal(engine.currentLevelNumber, 1);
   assert.equal(engine.secondChanceUsed, false);
-  assert.equal(store.isLevelCompleted(1), true);
-  assert.equal(store.isLevelUnlocked(2), true);
+  assert.equal(store.isLevelCompleted(1), false);
+  assert.equal(store.isLevelUnlocked(1), true);
+  assert.equal(store.isLevelUnlocked(2), false);
 });
 
 test('Pause allowance is three per level and a failed timeout gets one retry before restarting Level 1', () => {
@@ -145,11 +146,21 @@ test('Pause allowance is three per level and a failed timeout gets one retry bef
   assert.equal(engine.secondChanceUsed, true);
   assert.equal(store.isLevelUnlocked(5), true);
 
-  // A second failure automatically restarts at Level 1 without wiping progress.
+  // A second failure locks all later levels, then automatically restarts at Level 1.
   engine.run.timeRemaining = 0.01;
   engine.update(0.05);
   assert.equal(engine.state, GAME_STATES.GAME_OVER);
   assert.equal(engine.autoRestartTimer, 2);
+  assert.equal(store.isLevelUnlocked(1), true);
+  for (let level = 2; level <= TOTAL_LEVELS; level++) {
+    assert.equal(store.isLevelUnlocked(level), false);
+    assert.equal(store.isLevelCompleted(level), false);
+  }
+  assert.deepEqual(store.getSnapshot().settings, {
+    theme: 'ember',
+    backgroundColor: '#112233',
+    avatar: 'sentinel',
+  });
   for (let i = 0; i < 40; i++) {
     engine.update(0.05);
   }
@@ -158,7 +169,8 @@ test('Pause allowance is three per level and a failed timeout gets one retry bef
   assert.equal(engine.run.timeRemaining, LEVEL_TIME_LIMIT_SEC);
   assert.equal(engine.run.pauseCount, 0);
   assert.equal(engine.secondChanceUsed, false);
-  assert.equal(store.isLevelUnlocked(5), true);
+  assert.equal(store.isLevelUnlocked(1), true);
+  assert.equal(store.isLevelUnlocked(5), false);
 });
 
 test('Core constants sanity: player center and strike zone geometry are non-overlapping', () => {

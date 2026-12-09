@@ -256,6 +256,9 @@ export class GameEngine {
     if (reason === 'TIME EXPIRED') {
       this.pendingLevelTimeBonus = null;
     }
+    if (this.secondChanceUsed) {
+      this.store.resetAllProgress();
+    }
     this.autoRestartTimer = this.secondChanceUsed ? SECOND_CHANCE_RESTART_DELAY : 0;
     this.setState(GAME_STATES.GAME_OVER, { reason });
     return true;

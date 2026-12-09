@@ -173,7 +173,7 @@ export class UIManager {
       const restartNote = document.getElementById('gameover-restart-note');
       if (restartNote) {
         restartNote.textContent = snap.secondChanceUsed
-          ? 'Second chance used. Restarting from Level 1...'
+          ? 'Second chance used. All other levels locked. Restarting from Level 1...'
           : 'You have one second chance to retry this level.';
         restartNote.classList.remove('hidden');
       }
