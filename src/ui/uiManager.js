@@ -98,10 +98,6 @@ export class UIManager {
     click('btn-start', () => {
       this.engine.startLevel(1);
     });
-    click('btn-continue', () => {
-      const targetLevel = this.store.getSnapshot().unlockedUpTo;
-      this.engine.startLevel(targetLevel);
-    });
     click('btn-levels', () => this.engine.openLevelSelect());
     click('btn-levels-back', () => this.engine.openMenu());
 
@@ -157,16 +153,6 @@ export class UIManager {
     const startBtn = document.getElementById('btn-start');
     if (startBtn) {
       startBtn.textContent = 'START GAME (LEVEL 1)';
-    }
-
-    const continueBtn = document.getElementById('btn-continue');
-    if (continueBtn) {
-      const nextLvl = snap.progression.unlockedUpTo;
-      const canContinue = nextLvl > 1;
-      continueBtn.classList.toggle('hidden', !canContinue);
-      if (canContinue) {
-        continueBtn.textContent = `CONTINUE (LEVEL ${nextLvl})`;
-      }
     }
 
     if (snap.state === GAME_STATES.LEVEL_SELECT) {

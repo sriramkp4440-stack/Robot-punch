@@ -167,6 +167,8 @@ test('All DOM IDs referenced by main.js and uiManager.js exist in index.html', (
   const files = ['../src/main.js', '../src/ui/uiManager.js'];
   const ids = new Set();
 
+  assert.equal(html.includes('id="btn-continue"'), false);
+
   for (const rel of files) {
     const src = fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
     for (const match of src.matchAll(/(?:getElementById|click)\(['"]([a-zA-Z0-9_-]+)['"]/g)) {
