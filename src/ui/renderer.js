@@ -6,6 +6,7 @@ import {
   PALETTE,
   PLAYER_X,
   STRIKE_ZONE,
+  THEME_CONFIG,
 } from '../core/constants.js';
 import { PLAYER_ACTION } from '../entities/player.js';
 
@@ -54,7 +55,7 @@ export class ArenaRenderer {
     this.#drawHazards(ctx, snapshot.hazards || []);
     this.#drawEnemies(ctx, snapshot.enemies || []);
     this.#drawBoss(ctx, snapshot.boss || null);
-    this.#drawPlayer(ctx, snapshot.player);
+    this.#drawPlayer(ctx, snapshot.player, snapshot.preferences);
     this.#drawParticles(ctx, snapshot.particles || [], snapshot.rings || []);
     this.#drawFloatingTexts(ctx, snapshot.floatingTexts || []);
     this.#drawLevelIntroBanner(ctx, snapshot);
@@ -64,10 +65,12 @@ export class ArenaRenderer {
   }
 
   #drawArenaBackground(ctx, snapshot) {
+    const theme = THEME_CONFIG[snapshot.preferences?.theme] || THEME_CONFIG.cyber;
+    const backgroundTop = snapshot.preferences?.backgroundColor || theme.bgTop;
     const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
-    grad.addColorStop(0, PALETTE.BG_TOP);
-    grad.addColorStop(0.76, PALETTE.BG_BOTTOM);
-    grad.addColorStop(1, '#090e20');
+    grad.addColorStop(0, backgroundTop);
+    grad.addColorStop(0.76, theme.bgBottom);
+    grad.addColorStop(1, theme.bgTop);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
@@ -78,10 +81,10 @@ export class ArenaRenderer {
     }
 
     // Horizon & perspective grid floor
-    ctx.fillStyle = '#0d152e';
+    ctx.fillStyle = theme.bgBottom;
     ctx.fillRect(0, ARENA_FLOOR_Y, CANVAS_WIDTH, CANVAS_HEIGHT - ARENA_FLOOR_Y);
 
-    ctx.strokeStyle = PALETTE.GRID;
+    ctx.strokeStyle = theme.grid;
     ctx.lineWidth = 1;
     for (let y = ARENA_FLOOR_Y + 20; y < CANVAS_HEIGHT; y += 26) {
       ctx.beginPath();
@@ -100,9 +103,9 @@ export class ArenaRenderer {
     }
 
     // Dual approach rail track
-    ctx.fillStyle = PALETTE.RAIL;
+    ctx.fillStyle = theme.rail;
     ctx.fillRect(0, ARENA_FLOOR_Y - 5, CANVAS_WIDTH, 8);
-    ctx.fillStyle = 'rgba(0, 229, 255, 0.35)';
+    ctx.fillStyle = theme.robot;
     ctx.fillRect(0, ARENA_FLOOR_Y - 2, CANVAS_WIDTH, 2);
 
     // Level banner watermark
@@ -162,8 +165,11 @@ export class ArenaRenderer {
     drawSide(1);
   }
 
-  #drawPlayer(ctx, player) {
+  #drawPlayer(ctx, player, preferences = {}) {
     if (!player) return;
+    const avatar = preferences.avatar || 'classic';
+    const theme = THEME_CONFIG[preferences.theme] || THEME_CONFIG.cyber;
+    const accent = theme.robot;
 
     // Flicker during hit invulnerability
     if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 24) % 2 === 0) {
@@ -184,9 +190,10 @@ export class ArenaRenderer {
 
     // Legs / Thruster base
     ctx.fillStyle = '#1f2f5c';
-    ctx.fillRect(px - 18, py - 24, 14, 24);
-    ctx.fillRect(px + 4, py - 24, 14, 24);
-    ctx.fillStyle = PALETTE.CYAN;
+    const legWidth = avatar === 'sentinel' ? 16 : 14;
+    ctx.fillRect(px - 18, py - 24, legWidth, 24);
+    ctx.fillRect(px + 4, py - 24, legWidth, 24);
+    ctx.fillStyle = accent;
     ctx.fillRect(px - 20, py - 6, 18, 6);
     ctx.fillRect(px + 2, py - 6, 18, 6);
 
@@ -196,38 +203,63 @@ export class ArenaRenderer {
         ? PALETTE.RED
         : player.action === PLAYER_ACTION.WHIFF_RECOVERY
         ? '#5b688a'
+        : avatar === 'sentinel'
+        ? '#34415c'
+        : avatar === 'chibi'
+        ? '#40599a'
         : '#2a407a';
     ctx.fillStyle = bodyColor;
-    ctx.strokeStyle = PALETTE.CYAN;
+    ctx.strokeStyle = accent;
     ctx.lineWidth = 2;
-    ctx.fillRect(px - 24, py - 74, 48, 52);
-    ctx.strokeRect(px - 24, py - 74, 48, 52);
+    if (avatar === 'chibi') {
+      this.#roundedRectPath(ctx, px - 25, py - 74, 50, 52, 12);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      const bodyWidth = avatar === 'sentinel' ? 54 : 48;
+      ctx.fillRect(px - bodyWidth / 2, py - 74, bodyWidth, 52);
+      ctx.strokeRect(px - bodyWidth / 2, py - 74, bodyWidth, 52);
+      if (avatar === 'sentinel') {
+        ctx.fillStyle = '#202c43';
+        ctx.fillRect(px - 34, py - 70, 10, 28);
+        ctx.fillRect(px + 24, py - 70, 10, 28);
+      }
+    }
 
     // Chest reactor core
-    ctx.fillStyle = player.action === PLAYER_ACTION.WHIFF_RECOVERY ? PALETTE.AMBER : PALETTE.CYAN;
+    ctx.fillStyle = player.action === PLAYER_ACTION.WHIFF_RECOVERY ? PALETTE.AMBER : accent;
     ctx.beginPath();
     ctx.arc(px, py - 48, 9, 0, Math.PI * 2);
     ctx.fill();
 
     // Head & glowing visor
-    ctx.fillStyle = '#334d94';
-    ctx.fillRect(px - 18, py - 102, 36, 26);
-    ctx.strokeRect(px - 18, py - 102, 36, 26);
+    ctx.fillStyle = avatar === 'sentinel' ? '#26334d' : '#334d94';
+    const headWidth = avatar === 'chibi' ? 42 : avatar === 'sentinel' ? 42 : 36;
+    const headX = px - headWidth / 2;
+    if (avatar === 'chibi') {
+      this.#roundedRectPath(ctx, headX, py - 104, headWidth, 32, 10);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.fillRect(headX, py - 102, headWidth, 26);
+      ctx.strokeRect(headX, py - 102, headWidth, 26);
+    }
 
     // Antenna
-    ctx.strokeStyle = PALETTE.CYAN;
+    ctx.strokeStyle = accent;
     ctx.beginPath();
-    ctx.moveTo(px, py - 102);
-    ctx.lineTo(px, py - 114);
+    ctx.moveTo(px, py - (avatar === 'chibi' ? 104 : 102));
+    ctx.lineTo(px, py - (avatar === 'chibi' ? 110 : avatar === 'sentinel' ? 118 : 114));
     ctx.stroke();
-    ctx.fillStyle = PALETTE.AMBER;
+    ctx.fillStyle = avatar === 'sentinel' ? PALETTE.MAGENTA : PALETTE.AMBER;
     ctx.beginPath();
-    ctx.arc(px, py - 116, 3.5, 0, Math.PI * 2);
+    ctx.arc(px, py - (avatar === 'chibi' ? 112 : avatar === 'sentinel' ? 120 : 116), 3.5, 0, Math.PI * 2);
     ctx.fill();
 
     // Visor oriented toward facing direction
-    ctx.fillStyle = player.hitFlashTimer > 0 ? '#ffffff' : PALETTE.CYAN;
-    ctx.fillRect(px + (dir > 0 ? 0 : -14), py - 94, 14, 8);
+    ctx.fillStyle = player.hitFlashTimer > 0 ? '#ffffff' : accent;
+    const visorWidth = avatar === 'sentinel' ? 22 : 14;
+    ctx.fillRect(px + (dir > 0 ? -2 : -visorWidth + 2), py - 94, visorWidth, avatar === 'chibi' ? 7 : 8);
 
     // Piston Punch Arm
     const ext = player.getPunchExtension ? player.getPunchExtension() : 0;
@@ -245,7 +277,7 @@ export class ArenaRenderer {
 
     // Boxing power glove (universal rounded-rect path for full webview compatibility)
     const fistX = armBaseX + dir * reach;
-    ctx.fillStyle = player.action === PLAYER_ACTION.PUNCH_ACTIVE ? PALETTE.AMBER : PALETTE.CYAN;
+    ctx.fillStyle = player.action === PLAYER_ACTION.PUNCH_ACTIVE ? PALETTE.AMBER : accent;
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2;
     this.#roundedRectPath(ctx, fistX - 12, armY - 13, 24, 26, 6);

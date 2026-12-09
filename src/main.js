@@ -1,5 +1,5 @@
 import { AudioManager } from './audio/audioManager.js';
-import { GAME_STATES, LANES } from './core/constants.js';
+import { GAME_STATES, LANES, PHONE_INTERRUPTION_RESTART_MS } from './core/constants.js';
 import { GameEngine } from './core/gameEngine.js';
 import { InputManager } from './core/inputManager.js';
 import { ProgressionStore } from './core/storage.js';
@@ -80,15 +80,47 @@ function bootstrap() {
     }
   });
 
-  window.addEventListener('blur', () => {
-    if (engine.state === GAME_STATES.PLAYING) {
-      engine.pause();
+  let interruptionTimer = null;
+  let interruptionStartedAt = 0;
+  let pausedForInterruption = false;
+  const handleInterruption = () => {
+    if (interruptionStartedAt || engine.state !== GAME_STATES.PLAYING) return;
+    interruptionStartedAt = Date.now();
+    pausedForInterruption = engine.pause();
+    interruptionTimer = window.setTimeout(() => {
+      if (engine.state === GAME_STATES.PLAYING || engine.state === GAME_STATES.PAUSED) {
+        engine.restartLevel();
+      }
+      interruptionStartedAt = 0;
+      interruptionTimer = null;
+      pausedForInterruption = false;
+    }, PHONE_INTERRUPTION_RESTART_MS);
+  };
+  const handleForeground = () => {
+    if (!interruptionStartedAt) return;
+    const elapsed = Date.now() - interruptionStartedAt;
+    if (interruptionTimer !== null) {
+      window.clearTimeout(interruptionTimer);
+      interruptionTimer = null;
     }
-  });
+    interruptionStartedAt = 0;
+    if (elapsed >= PHONE_INTERRUPTION_RESTART_MS) {
+      if (engine.state === GAME_STATES.PLAYING || engine.state === GAME_STATES.PAUSED) {
+        engine.restartLevel();
+      }
+    } else if (pausedForInterruption && engine.state === GAME_STATES.PAUSED) {
+      engine.resume();
+    }
+    pausedForInterruption = false;
+  };
 
+  window.addEventListener('blur', handleInterruption);
+  window.addEventListener('focus', handleForeground);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && engine.state === GAME_STATES.PLAYING) {
-      engine.pause();
+    if (document.hidden) {
+      handleInterruption();
+    } else {
+      handleForeground();
     }
   });
 

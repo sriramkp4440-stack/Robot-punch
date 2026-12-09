@@ -6,6 +6,40 @@
 export const GAME_TITLE = 'ROBOT PUNCH';
 export const GAME_SUBTITLE = 'ARCADE G0110 CORE';
 export const TOTAL_LEVELS = 15;
+export const LEVEL_TIME_LIMIT_SEC = 180;
+export const FAST_CLEAR_THRESHOLD_SEC = 90;
+export const FAST_CLEAR_BONUS_SEC = 180;
+export const MAX_PAUSES_PER_LEVEL = 3;
+export const PHONE_INTERRUPTION_RESTART_MS = 5 * 60 * 1000;
+export const TIMEOUT_RESTART_DELAY = 2;
+export const THEME_IDS = Object.freeze(['cyber', 'ember', 'forest']);
+export const AVATAR_IDS = Object.freeze(['classic', 'sentinel', 'chibi']);
+export const THEME_CONFIG = Object.freeze({
+  cyber: Object.freeze({
+    accent: '#00e5ff',
+    bgTop: '#070b18',
+    bgBottom: '#111936',
+    grid: '#1c2b59',
+    rail: '#2b3e78',
+    robot: '#00e5ff',
+  }),
+  ember: Object.freeze({
+    accent: '#ff8a3d',
+    bgTop: '#1b0b12',
+    bgBottom: '#3a1720',
+    grid: '#69303a',
+    rail: '#8f3d45',
+    robot: '#ff8a3d',
+  }),
+  forest: Object.freeze({
+    accent: '#55e6a5',
+    bgTop: '#071711',
+    bgBottom: '#123327',
+    grid: '#205b44',
+    rail: '#287653',
+    robot: '#55e6a5',
+  }),
+});
 
 export const CANVAS_WIDTH = 960;
 export const CANVAS_HEIGHT = 540;

@@ -40,6 +40,33 @@ test('sanitizeSaveData prevents skipping levels via tampered storage', () => {
   assert.equal(tampered.unlockedUpTo, 2);
 });
 
+test('Game appearance and sound-effect preferences are validated and persisted', () => {
+  const adapter = createMemoryStorage();
+  const store = new ProgressionStore(adapter);
+  store.setGameSettings({
+    theme: 'ember',
+    backgroundColor: '#123456',
+    avatar: 'sentinel',
+  });
+  store.setAudioSettings({ effectsEnabled: false, sfxVolume: 0.3 });
+
+  const restored = new ProgressionStore(adapter).getSnapshot();
+  assert.deepEqual(restored.settings, {
+    theme: 'ember',
+    backgroundColor: '#123456',
+    avatar: 'sentinel',
+  });
+  assert.equal(restored.audio.effectsEnabled, false);
+  assert.equal(restored.audio.sfxVolume, 0.3);
+
+  const sanitized = sanitizeSaveData({
+    settings: { theme: 'invalid', backgroundColor: 'red', avatar: 'invalid' },
+  });
+  assert.equal(sanitized.settings.theme, 'cyber');
+  assert.equal(sanitized.settings.backgroundColor, '#070b18');
+  assert.equal(sanitized.settings.avatar, 'classic');
+});
+
 test('GameEngine enforces locked-level restrictions and Victory on Level 15', () => {
   const store = new ProgressionStore(createMemoryStorage());
   const engine = new GameEngine({ store });

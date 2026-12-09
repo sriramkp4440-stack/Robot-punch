@@ -1,4 +1,9 @@
-import { LANES, SCORE_CONFIG, TOTAL_LEVELS } from '../core/constants.js';
+import {
+  LANES,
+  LEVEL_TIME_LIMIT_SEC,
+  SCORE_CONFIG,
+  TOTAL_LEVELS,
+} from '../core/constants.js';
 import { ENEMY_TYPES } from '../entities/enemy.js';
 
 export const OBJECTIVE_TYPES = Object.freeze({
@@ -34,7 +39,7 @@ export const LEVELS = Object.freeze([
     description: 'Time your punches when bots enter the glowing strike bracket.',
     objectiveType: OBJECTIVE_TYPES.QUOTA,
     targetCount: 8,
-    timeLimit: 50,
+    timeLimit: LEVEL_TIME_LIMIT_SEC,
     playerHp: 5,
     hazards: [],
     waves: [
@@ -60,7 +65,7 @@ export const LEVELS = Object.freeze([
     description: 'Avoid punching while the Arc Gate pulses red-magenta over the bracket.',
     objectiveType: OBJECTIVE_TYPES.QUOTA,
     targetCount: 10,
-    timeLimit: 55,
+    timeLimit: LEVEL_TIME_LIMIT_SEC,
     playerHp: 5,
     hazards: [{ type: 'arcGate', lane: LANES.RIGHT, period: 3.4, activeDuration: 0.55, phaseOffset: 0.4 }],
     continuous: true,
@@ -79,7 +84,7 @@ export const LEVELS = Object.freeze([
     description: 'High-speed Sprint Bots join the arena. React fast on both rails!',
     objectiveType: OBJECTIVE_TYPES.QUOTA,
     targetCount: 12,
-    timeLimit: 55,
+    timeLimit: LEVEL_TIME_LIMIT_SEC,
     playerHp: 5,
     hazards: [{ type: 'arcGate', lane: LANES.LEFT, period: 3.6, activeDuration: 0.45, phaseOffset: 1.0 }],
     continuous: true,
@@ -98,7 +103,7 @@ export const LEVELS = Object.freeze([
     description: 'Clear 3 escalating training robot waves in sequence.',
     objectiveType: OBJECTIVE_TYPES.WAVES,
     targetCount: 15,
-    timeLimit: 65,
+    timeLimit: LEVEL_TIME_LIMIT_SEC,
     playerHp: 5,
     hazards: [{ type: 'arcGate', lane: LANES.RIGHT, period: 3.3, activeDuration: 0.45, phaseOffset: 0.2 }],
     waves: [
@@ -134,7 +139,7 @@ export const LEVELS = Object.freeze([
     description: 'Watch Hopper lunges and Feint-Step baits before committing your punch.',
     objectiveType: OBJECTIVE_TYPES.QUOTA,
     targetCount: 14,
-    timeLimit: 65,
+    timeLimit: LEVEL_TIME_LIMIT_SEC,
     playerHp: 5,
     hazards: [{ type: 'arcGate', lane: LANES.LEFT, period: 3.5, activeDuration: 0.45, phaseOffset: 0.6 }],
     continuous: true,
@@ -153,7 +158,7 @@ export const LEVELS = Object.freeze([
     description: 'Sweeping laser beams glide across the strike zones. Time the safe gap!',
     objectiveType: OBJECTIVE_TYPES.QUOTA,
     targetCount: 14,
-    timeLimit: 65,
+    timeLimit: LEVEL_TIME_LIMIT_SEC,
     playerHp: 5,
     hazards: [{ type: 'laserSweeper', speed: 240, width: 26, startX: 140 }],
     continuous: true,
@@ -172,7 +177,7 @@ export const LEVELS = Object.freeze([
     description: 'Fast Sprint & Hopper bots alongside Arc Gates and Laser Sweepers.',
     objectiveType: OBJECTIVE_TYPES.QUOTA,
     targetCount: 16,
-    timeLimit: 70,
+    timeLimit: LEVEL_TIME_LIMIT_SEC,
     playerHp: 5,
     hazards: [
       { type: 'arcGate', lane: LANES.RIGHT, period: 3.2, activeDuration: 0.42, phaseOffset: 0.3 },
@@ -194,7 +199,7 @@ export const LEVELS = Object.freeze([
     description: 'Heavy Armored bots take 2 hits; Visor bots block punches until shields open!',
     objectiveType: OBJECTIVE_TYPES.QUOTA,
     targetCount: 16,
-    timeLimit: 75,
+    timeLimit: LEVEL_TIME_LIMIT_SEC,
     playerHp: 5,
     hazards: [{ type: 'arcGate', lane: LANES.LEFT, period: 3.4, activeDuration: 0.44, phaseOffset: 0.8 }],
     continuous: true,
@@ -215,10 +220,10 @@ export const LEVELS = Object.freeze([
     levelNumber: 9,
     name: 'Time Challenge',
     shortName: 'TIME ATTACK',
-    description: 'Smash 22 bots before the strict 45-second countdown expires!',
+    description: 'Smash 22 bots before the 3-minute countdown expires!',
     objectiveType: OBJECTIVE_TYPES.QUOTA,
     targetCount: 22,
-    timeLimit: 45,
+    timeLimit: LEVEL_TIME_LIMIT_SEC,
     playerHp: 5,
     hazards: [{ type: 'arcGate', lane: LANES.RIGHT, period: 3.1, activeDuration: 0.4, phaseOffset: 0.5 }],
     continuous: true,
@@ -237,7 +242,7 @@ export const LEVELS = Object.freeze([
     description: 'Synchronized multi-type formations with moving arena hazards.',
     objectiveType: OBJECTIVE_TYPES.WAVES,
     targetCount: 18,
-    timeLimit: 75,
+    timeLimit: LEVEL_TIME_LIMIT_SEC,
     playerHp: 5,
     hazards: [
       { type: 'laserSweeper', speed: 255, width: 26, startX: 120 },
@@ -279,7 +284,7 @@ export const LEVELS = Object.freeze([
     description: 'Endure 5 back-to-back high-tempo waves with minimal recovery.',
     objectiveType: OBJECTIVE_TYPES.WAVES,
     targetCount: 24,
-    timeLimit: 85,
+    timeLimit: LEVEL_TIME_LIMIT_SEC,
     playerHp: 5,
     hazards: [{ type: 'arcGate', lane: LANES.RIGHT, period: 3.0, activeDuration: 0.42, phaseOffset: 0.3 }],
     waves: [
@@ -328,7 +333,7 @@ export const LEVELS = Object.freeze([
     description: 'Dual Sweeping Lasers and Floor Shock Coils demand surgical punch timing.',
     objectiveType: OBJECTIVE_TYPES.QUOTA,
     targetCount: 18,
-    timeLimit: 75,
+    timeLimit: LEVEL_TIME_LIMIT_SEC,
     playerHp: 5,
     hazards: [
       { type: 'laserSweeper', speed: 270, width: 24, startX: 100 },
@@ -351,7 +356,7 @@ export const LEVELS = Object.freeze([
     description: 'Phase-Blink bots teleport closer mid-approach alongside elite squads.',
     objectiveType: OBJECTIVE_TYPES.WAVES,
     targetCount: 20,
-    timeLimit: 80,
+    timeLimit: LEVEL_TIME_LIMIT_SEC,
     playerHp: 5,
     hazards: [{ type: 'laserSweeper', speed: 265, width: 26, startX: 160 }],
     waves: [
@@ -390,11 +395,11 @@ export const LEVELS = Object.freeze([
   {
     levelNumber: 14,
     name: 'Survival Challenge',
-    shortName: 'SURVIVAL 60S',
-    description: 'Survive 60 relentless seconds against every robot class and hazard!',
+    shortName: 'SURVIVAL 3M',
+    description: 'Survive 3 relentless minutes against every robot class and hazard!',
     objectiveType: OBJECTIVE_TYPES.SURVIVAL,
     targetCount: 0,
-    timeLimit: 60,
+    timeLimit: LEVEL_TIME_LIMIT_SEC,
     playerHp: 5,
     hazards: [
       { type: 'arcGate', lane: LANES.LEFT, period: 3.2, activeDuration: 0.4, phaseOffset: 0.4 },
@@ -424,7 +429,7 @@ export const LEVELS = Object.freeze([
     objectiveType: OBJECTIVE_TYPES.BOSS,
     targetCount: 1,
     bossHp: 12,
-    timeLimit: 120,
+    timeLimit: LEVEL_TIME_LIMIT_SEC,
     playerHp: 6,
     hazards: [
       { type: 'arcGate', lane: LANES.RIGHT, period: 3.8, activeDuration: 0.42, phaseOffset: 0.8 },

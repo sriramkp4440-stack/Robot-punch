@@ -1,10 +1,14 @@
 import {
   GAME_STATES,
+  FAST_CLEAR_BONUS_SEC,
+  FAST_CLEAR_THRESHOLD_SEC,
   LANES,
   MAX_DT,
+  MAX_PAUSES_PER_LEVEL,
   PALETTE,
   PLAYER_CONFIG,
   PLAYER_X,
+  TIMEOUT_RESTART_DELAY,
   TOTAL_LEVELS,
 } from './constants.js';
 import { ProgressionStore } from './storage.js';
@@ -43,6 +47,8 @@ export class GameEngine {
     this.floatingTexts = [];
     this.levelIntroTimer = 0;
     this.hitStopTimer = 0;
+    this.autoRestartTimer = 0;
+    this.pendingLevelTimeBonus = null;
 
     this.run = this.#createEmptyRun(1);
     this.listeners = new Set();
@@ -67,6 +73,9 @@ export class GameEngine {
       hp: PLAYER_CONFIG.MAX_HP,
       maxHp: PLAYER_CONFIG.MAX_HP,
       failReason: '',
+      pauseCount: 0,
+      bonusTimeApplied: 0,
+      timeBonusAwarded: 0,
     };
   }
 
@@ -105,9 +114,14 @@ export class GameEngine {
     }
 
     const config = overrideConfig || getLevelConfig(levelNumber);
+    const bonusTime = this.pendingLevelTimeBonus?.levelNumber === levelNumber
+      ? this.pendingLevelTimeBonus.seconds
+      : 0;
+    this.pendingLevelTimeBonus = null;
     this.currentLevelNumber = levelNumber;
     this.levelConfig = config;
     this.run = this.#createEmptyRun(levelNumber);
+    this.autoRestartTimer = 0;
 
     const maxHp = config?.playerHp ?? PLAYER_CONFIG.MAX_HP;
     this.player.reset(maxHp);
@@ -121,7 +135,8 @@ export class GameEngine {
     this.hitStopTimer = 0;
 
     if (config) {
-      this.run.timeRemaining = config.timeLimit ?? 60;
+      this.run.bonusTimeApplied = bonusTime;
+      this.run.timeRemaining = (config.timeLimit ?? 60) + bonusTime;
       this.run.targetCount = config.targetCount ?? 0;
       this.run.totalWaves = config.waves ? config.waves.length : 1;
       this.run.maxHp = maxHp;
@@ -168,6 +183,8 @@ export class GameEngine {
 
   pause() {
     if (this.state !== GAME_STATES.PLAYING) return false;
+    if (this.run.pauseCount >= MAX_PAUSES_PER_LEVEL) return false;
+    this.run.pauseCount += 1;
     this.setState(GAME_STATES.PAUSED);
     return true;
   }
@@ -190,6 +207,17 @@ export class GameEngine {
 
   completeCurrentLevel() {
     if (this.state !== GAME_STATES.PLAYING) return false;
+    this.run.timeBonusAwarded = 0;
+    if (
+      this.currentLevelNumber < TOTAL_LEVELS &&
+      this.run.elapsedTime < FAST_CLEAR_THRESHOLD_SEC
+    ) {
+      this.run.timeBonusAwarded = FAST_CLEAR_BONUS_SEC;
+      this.pendingLevelTimeBonus = {
+        levelNumber: this.currentLevelNumber + 1,
+        seconds: FAST_CLEAR_BONUS_SEC,
+      };
+    }
     const bonus = calculateCompletionBonus(this.run, this.levelConfig);
     this.run.completionBonus = bonus;
     this.run.score += bonus;
@@ -240,6 +268,7 @@ export class GameEngine {
 
     if (this.run.timeRemaining <= 0) {
       this.failCurrentLevel('TIME EXPIRED');
+      this.autoRestartTimer = TIMEOUT_RESTART_DELAY;
       return;
     }
 
@@ -260,10 +289,17 @@ export class GameEngine {
   }
 
   update(rawDt) {
+    const dt = Math.max(0, Math.min(MAX_DT, Number(rawDt) || 0));
+    if (this.state === GAME_STATES.GAME_OVER && this.autoRestartTimer > 0) {
+      this.autoRestartTimer = Math.max(0, this.autoRestartTimer - dt);
+      if (this.autoRestartTimer === 0) {
+        this.startLevel(1);
+      }
+      return;
+    }
     if (this.state !== GAME_STATES.PLAYING) {
       return;
     }
-    const dt = Math.max(0, Math.min(MAX_DT, Number(rawDt) || 0));
 
     for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
       const ft = this.floatingTexts[i];
@@ -391,6 +427,7 @@ export class GameEngine {
   }
 
   getSnapshot() {
+    const progression = this.store.getSnapshot();
     return {
       state: this.state,
       currentLevelNumber: this.currentLevelNumber,
@@ -406,7 +443,11 @@ export class GameEngine {
       floatingTexts: this.floatingTexts,
       shakeOffset: this.vfx.shakeOffset,
       levelIntroTimer: this.levelIntroTimer,
-      progression: this.store.getSnapshot(),
+      progression,
+      preferences: {
+        ...progression.settings,
+        effectsEnabled: progression.audio.effectsEnabled,
+      },
     };
   }
 }

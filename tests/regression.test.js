@@ -2,7 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-import { GAME_STATES, PLAYER_X, STRIKE_ZONE, TOTAL_LEVELS } from '../src/core/constants.js';
+import {
+  GAME_STATES,
+  LEVEL_TIME_LIMIT_SEC,
+  PLAYER_X,
+  STRIKE_ZONE,
+  TOTAL_LEVELS,
+} from '../src/core/constants.js';
 import { GameEngine } from '../src/core/gameEngine.js';
 import { ProgressionStore, createMemoryStorage } from '../src/core/storage.js';
 import { evaluateTimingWindow } from '../src/systems/combatSystem.js';
@@ -19,7 +25,7 @@ test('All 15 levels are completable end-to-end with timed punches and hazard dis
     assert.equal(engine.startLevel(lvl), true, `Level ${lvl} should be unlocked & startable`);
 
     let ticks = 0;
-    const maxTicks = 12000; // up to 200 simulated seconds
+    const maxTicks = 24000; // up to 400 simulated seconds, including fast-clear time bonuses
 
     while (engine.state === GAME_STATES.PLAYING && ticks < maxTicks) {
       ticks += 1;
@@ -86,6 +92,35 @@ test('Pause freezes simulation timers and Restart preserves permanent unlocked l
   assert.equal(store.isLevelCompleted(1), true);
   assert.equal(store.isLevelUnlocked(2), true);
   assert.equal(store.isLevelUnlocked(3), false);
+});
+
+test('Pause allowance is three per level and timed-out levels restart automatically', () => {
+  const store = new ProgressionStore(createMemoryStorage());
+  store.recordLevelWin(1, 1000);
+  const engine = new GameEngine({ store });
+  assert.equal(engine.startLevel(1), true);
+
+  for (let i = 0; i < 3; i++) {
+    assert.equal(engine.pause(), true);
+    assert.equal(engine.resume(), true);
+  }
+  assert.equal(engine.pause(), false);
+  assert.equal(engine.run.pauseCount, 3);
+
+  assert.equal(engine.restartLevel(), true);
+  assert.equal(engine.startLevel(2), true);
+  engine.run.timeRemaining = 0.01;
+  engine.update(0.05);
+  assert.equal(engine.state, GAME_STATES.GAME_OVER);
+  assert.equal(engine.run.failReason, 'TIME EXPIRED');
+
+  for (let i = 0; i < 40; i++) {
+    engine.update(0.05);
+  }
+  assert.equal(engine.state, GAME_STATES.PLAYING);
+  assert.equal(engine.currentLevelNumber, 1);
+  assert.equal(engine.run.timeRemaining, LEVEL_TIME_LIMIT_SEC);
+  assert.equal(engine.run.pauseCount, 0);
 });
 
 test('Core constants sanity: player center and strike zone geometry are non-overlapping', () => {

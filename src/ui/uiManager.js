@@ -1,4 +1,4 @@
-import { GAME_STATES, TOTAL_LEVELS } from '../core/constants.js';
+import { GAME_STATES, MAX_PAUSES_PER_LEVEL, TOTAL_LEVELS, THEME_CONFIG } from '../core/constants.js';
 import { OBJECTIVE_TYPES, getLevelConfig } from '../levels/levelConfigs.js';
 
 /**
@@ -21,6 +21,7 @@ export class UIManager {
     this.comboEl = document.getElementById('hud-combo');
     this.hpBarsEl = document.getElementById('hud-hp');
     this.muteBtn = document.getElementById('btn-mute');
+    this.pauseBtn = document.getElementById('btn-pause');
 
     this.screens = {
       [GAME_STATES.MENU]: document.getElementById('screen-menu'),
@@ -33,7 +34,57 @@ export class UIManager {
     };
 
     this.#bindButtons();
+    this.#bindSettings();
     this.syncMuteButton();
+    this.#syncSettings();
+  }
+
+  #bindSettings() {
+    const themeInput = document.getElementById('pref-theme');
+    const backgroundInput = document.getElementById('pref-background');
+    const avatarInput = document.getElementById('pref-avatar');
+    const effectsInput = document.getElementById('pref-effects');
+    const volumeInput = document.getElementById('pref-sfx-volume');
+
+    themeInput?.addEventListener('change', () => {
+      this.store.setGameSettings({ theme: themeInput.value });
+      this.#applyAppearance();
+    });
+    backgroundInput?.addEventListener('input', () => {
+      this.store.setGameSettings({ backgroundColor: backgroundInput.value });
+      this.#applyAppearance();
+    });
+    avatarInput?.addEventListener('change', () => {
+      this.store.setGameSettings({ avatar: avatarInput.value });
+    });
+    effectsInput?.addEventListener('change', () => {
+      this.store.setAudioSettings({ effectsEnabled: effectsInput.checked });
+    });
+    volumeInput?.addEventListener('input', () => {
+      this.store.setAudioSettings({ sfxVolume: Number(volumeInput.value) });
+    });
+  }
+
+  #syncSettings() {
+    const save = this.store.getSnapshot();
+    const themeInput = document.getElementById('pref-theme');
+    const backgroundInput = document.getElementById('pref-background');
+    const avatarInput = document.getElementById('pref-avatar');
+    const effectsInput = document.getElementById('pref-effects');
+    const volumeInput = document.getElementById('pref-sfx-volume');
+    if (themeInput) themeInput.value = save.settings.theme;
+    if (backgroundInput) backgroundInput.value = save.settings.backgroundColor;
+    if (avatarInput) avatarInput.value = save.settings.avatar;
+    if (effectsInput) effectsInput.checked = save.audio.effectsEnabled;
+    if (volumeInput) volumeInput.value = String(save.audio.sfxVolume);
+  }
+
+  #applyAppearance() {
+    const { theme, backgroundColor } = this.store.getSnapshot().settings;
+    const colors = THEME_CONFIG[theme] || THEME_CONFIG.cyber;
+    document.documentElement.style.setProperty('--theme-accent', colors.accent);
+    document.documentElement.style.setProperty('--theme-bg-top', backgroundColor);
+    document.documentElement.style.setProperty('--theme-panel-border', `${colors.accent}59`);
   }
 
   #bindButtons() {
@@ -116,10 +167,18 @@ export class UIManager {
       if (pauseName) {
         pauseName.textContent = `Level ${snap.currentLevelNumber}: ${snap.levelTitle}`;
       }
+      const pauseLimit = document.getElementById('pause-limit');
+      if (pauseLimit) {
+        pauseLimit.textContent = `Pauses remaining: ${MAX_PAUSES_PER_LEVEL - snap.run.pauseCount} / ${MAX_PAUSES_PER_LEVEL}`;
+      }
     } else if (snap.state === GAME_STATES.LEVEL_COMPLETE) {
       this.#renderCompleteStats(snap);
     } else if (snap.state === GAME_STATES.GAME_OVER) {
       this.#renderGameOverStats(snap);
+      document.getElementById('gameover-restart-note')?.classList.toggle(
+        'hidden',
+        snap.run.failReason !== 'TIME EXPIRED'
+      );
     } else if (snap.state === GAME_STATES.VICTORY) {
       this.#renderVictoryStats(snap);
     }
@@ -158,11 +217,22 @@ export class UIManager {
 
     if (this.timerEl) {
       const t = Math.max(0, run.timeRemaining);
-      this.timerEl.textContent = `${t.toFixed(1)}s`;
+      this.timerEl.textContent = t >= 60
+        ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`
+        : `${t.toFixed(1)}s`;
       this.timerEl.classList.toggle(
         'danger-text',
         t <= 10 && levelConfig?.objectiveType !== OBJECTIVE_TYPES.SURVIVAL
       );
+    }
+
+    if (this.pauseBtn) {
+      const pausesLeft = MAX_PAUSES_PER_LEVEL - run.pauseCount;
+      this.pauseBtn.disabled = pausesLeft <= 0;
+      this.pauseBtn.title = pausesLeft > 0
+        ? `Pause Game (${pausesLeft} pause${pausesLeft === 1 ? '' : 's'} left)`
+        : 'No pauses remaining this level';
+      this.pauseBtn.setAttribute('aria-label', this.pauseBtn.title);
     }
 
     if (this.scoreEl) {
@@ -235,6 +305,7 @@ export class UIManager {
     this.#renderStatsInto('complete-stats', [
       ['TOTAL SCORE', snap.run.score],
       ['CLEAR BONUS', `+${snap.run.completionBonus}`],
+      ['NEXT LEVEL TIME BONUS', snap.run.timeBonusAwarded ? '+3:00' : '—'],
       ['PERFECT / GOOD', `${snap.run.perfectHits} / ${snap.run.goodHits}`],
       ['MAX COMBO', `${snap.run.maxCombo}x`],
     ]);

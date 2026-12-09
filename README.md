@@ -14,6 +14,9 @@ A fast, responsive 2D HTML5 Canvas arcade game built with vanilla JavaScript ES 
 - **Mobile / Touch**:
   - Dedicated **PUNCH LEFT** and **PUNCH RIGHT** arcade touch pads
   - Direct Left/Right tap on the arena canvas
+- Pause is limited to **3 times per level**. If an app/phone interruption lasts **5 minutes**, the current level restarts; returning sooner resumes play when the game was running before the interruption.
+- Every level starts with a **3-minute countdown**. Clear a level in under **1 minute 30 seconds** to add **3 minutes** to the next level. If time runs out, the failure screen appears and the game automatically restarts at Level 1 after 2 seconds. Survival levels are completed by surviving until their timer ends.
+- Use **Game Settings** on the main menu to choose a theme, arena background color, robot avatar, and sound-effect volume/on-off state. Settings are saved in the browser.
 
 ## 15-Level Progression
 
@@ -25,12 +28,12 @@ A fast, responsive 2D HTML5 Canvas arcade game built with vanilla JavaScript ES 
 6. **Moving Arena Hazards** — Sweeping Laser Hazards cross the arena rails.
 7. **Combined Challenges** — Sprint & Hopper bots combined with Arc Gates and Laser Sweepers.
 8. **Multiple Enemy Types** — Armored Heavy (2-hit) & Visor-Guard (shielded) bots.
-9. **Time Challenge** — Defeat 22 bots within a strict 45-second clock.
+9. **Time Challenge** — Defeat 22 bots within the 3-minute clock.
 10. **Complex Enemy Patterns** — Tactical dual-rail formations and hazards.
 11. **Continuous Robot Waves** — 5 rapid-fire waves with minimal downtime.
 12. **Advanced Hazard Challenge** — Counter-sweeping lasers and rhythmic Floor Coils.
 13. **Advanced Enemy Challenge** — Introduces Phase-Blink bots alongside elite squads.
-14. **Survival Challenge** — Survive 60 continuous seconds against all enemy classes and hazards.
+14. **Survival Challenge** — Survive 3 continuous minutes against all enemy classes and hazards.
 15. **FINAL BOSS: G0110-OMEGA** — 3-phase boss encounter with flank drones, hazard overdrive, and counter-charges.
 
 ## Running Locally & Testing

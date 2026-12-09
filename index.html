@@ -65,6 +65,37 @@
             <button id="btn-start" class="btn btn-primary" type="button">START GAME</button>
             <button id="btn-levels" class="btn btn-secondary" type="button">LEVEL SELECT (15)</button>
           </div>
+          <fieldset class="settings-panel">
+            <legend>GAME SETTINGS</legend>
+            <label>
+              <span>THEME</span>
+              <select id="pref-theme">
+                <option value="cyber">Cyber</option>
+                <option value="ember">Ember</option>
+                <option value="forest">Forest</option>
+              </select>
+            </label>
+            <label>
+              <span>BACKGROUND</span>
+              <input id="pref-background" type="color" aria-label="Arena background color" />
+            </label>
+            <label>
+              <span>ROBOT AVATAR</span>
+              <select id="pref-avatar">
+                <option value="classic">Classic</option>
+                <option value="sentinel">Sentinel</option>
+                <option value="chibi">Chibi</option>
+              </select>
+            </label>
+            <label class="settings-checkbox">
+              <span>SOUND EFFECTS</span>
+              <input id="pref-effects" type="checkbox" />
+            </label>
+            <label>
+              <span>EFFECT VOLUME</span>
+              <input id="pref-sfx-volume" type="range" min="0" max="1" step="0.05" />
+            </label>
+          </fieldset>
           <div class="controls-hint">
             <span><strong>Desktop:</strong> A / ← (Left Punch) &bull; D / → (Right Punch) &bull; Space (Smart Punch) &bull; P (Pause)</span>
             <span><strong>Mobile:</strong> Tap LEFT / RIGHT arcade punch pads</span>
@@ -89,6 +120,7 @@
         <div class="panel modal-panel">
           <h2>SYSTEM PAUSED</h2>
           <p id="pause-level-name" class="subtitle">Level 1</p>
+          <p id="pause-limit" class="pause-limit">Pauses remaining: 3 / 3</p>
           <div class="menu-actions">
             <button id="btn-resume" class="btn btn-primary" type="button">RESUME</button>
             <button id="btn-pause-restart" class="btn btn-secondary" type="button">RESTART LEVEL</button>
@@ -118,6 +150,7 @@
           <div class="badge badge-danger">SYSTEM FAILURE</div>
           <h2>GAME OVER</h2>
           <p id="gameover-reason" class="subtitle">Training bots breached defense.</p>
+          <p id="gameover-restart-note" class="pause-limit hidden">Restarting from Level 1 automatically...</p>
           <div id="gameover-stats" class="stats-grid"></div>
           <div class="menu-actions">
             <button id="btn-retry" class="btn btn-primary" type="button">RETRY LEVEL</button>

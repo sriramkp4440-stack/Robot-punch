@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { GAME_STATES, PLAYER_X, STRIKE_ZONE, TOTAL_LEVELS } from '../src/core/constants.js';
+import {
+  FAST_CLEAR_BONUS_SEC,
+  FAST_CLEAR_THRESHOLD_SEC,
+  GAME_STATES,
+  LEVEL_TIME_LIMIT_SEC,
+  PLAYER_X,
+  STRIKE_ZONE,
+  TOTAL_LEVELS,
+} from '../src/core/constants.js';
 import { GameEngine } from '../src/core/gameEngine.js';
 import { ProgressionStore, createMemoryStorage } from '../src/core/storage.js';
 import { LEVELS, OBJECTIVE_TYPES, getLevelConfig } from '../src/levels/levelConfigs.js';
@@ -18,13 +26,34 @@ test('Exactly 15 distinct playable levels are configured with valid progression'
     assert.ok(cfg.name && cfg.name.length > 3);
     assert.equal(names.has(cfg.name), false, `Duplicate level name: ${cfg.name}`);
     names.add(cfg.name);
-    assert.ok(cfg.timeLimit > 0);
+    assert.equal(cfg.timeLimit, LEVEL_TIME_LIMIT_SEC);
     assert.ok(Object.values(OBJECTIVE_TYPES).includes(cfg.objectiveType));
   }
 
   assert.equal(getLevelConfig(1).objectiveType, OBJECTIVE_TYPES.QUOTA);
   assert.equal(getLevelConfig(14).objectiveType, OBJECTIVE_TYPES.SURVIVAL);
   assert.equal(getLevelConfig(15).objectiveType, OBJECTIVE_TYPES.BOSS);
+});
+
+test('Fast clears under 90 seconds grant three minutes to the next level only', () => {
+  const store = new ProgressionStore(createMemoryStorage());
+  const engine = new GameEngine({ store });
+  assert.equal(engine.startLevel(1), true);
+  assert.equal(engine.run.timeRemaining, LEVEL_TIME_LIMIT_SEC);
+
+  engine.run.elapsedTime = FAST_CLEAR_THRESHOLD_SEC - 0.01;
+  assert.equal(engine.completeCurrentLevel(), true);
+  assert.equal(engine.run.timeBonusAwarded, FAST_CLEAR_BONUS_SEC);
+
+  assert.equal(engine.startLevel(2), true);
+  assert.equal(engine.run.bonusTimeApplied, FAST_CLEAR_BONUS_SEC);
+  assert.equal(engine.run.timeRemaining, LEVEL_TIME_LIMIT_SEC + FAST_CLEAR_BONUS_SEC);
+
+  engine.run.elapsedTime = FAST_CLEAR_THRESHOLD_SEC;
+  assert.equal(engine.completeCurrentLevel(), true);
+  assert.equal(engine.run.timeBonusAwarded, 0);
+  assert.equal(engine.startLevel(3), true);
+  assert.equal(engine.run.timeRemaining, LEVEL_TIME_LIMIT_SEC);
 });
 
 test('Level 1 completes via real timed punches and unlocks Level 2', () => {

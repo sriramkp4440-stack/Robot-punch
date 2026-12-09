@@ -1,4 +1,4 @@
-import { STORAGE_KEY, TOTAL_LEVELS } from './constants.js';
+import { AVATAR_IDS, STORAGE_KEY, THEME_IDS, TOTAL_LEVELS } from './constants.js';
 
 /**
  * Creates a clean default progression payload.
@@ -12,8 +12,14 @@ export function createDefaultSave() {
     totalScore: 0,
     audio: {
       muted: false,
+      effectsEnabled: true,
       bgmVolume: 0.45,
       sfxVolume: 0.75,
+    },
+    settings: {
+      theme: 'cyber',
+      backgroundColor: '#070b18',
+      avatar: 'classic',
     },
   };
 }
@@ -88,11 +94,29 @@ export function sanitizeSaveData(raw) {
 
   if (raw.audio && typeof raw.audio === 'object') {
     base.audio.muted = Boolean(raw.audio.muted);
+    if (typeof raw.audio.effectsEnabled === 'boolean') {
+      base.audio.effectsEnabled = raw.audio.effectsEnabled;
+    }
     if (Number.isFinite(raw.audio.bgmVolume)) {
       base.audio.bgmVolume = Math.max(0, Math.min(1, Number(raw.audio.bgmVolume)));
     }
     if (Number.isFinite(raw.audio.sfxVolume)) {
       base.audio.sfxVolume = Math.max(0, Math.min(1, Number(raw.audio.sfxVolume)));
+    }
+  }
+
+  if (raw.settings && typeof raw.settings === 'object') {
+    if (THEME_IDS.includes(raw.settings.theme)) {
+      base.settings.theme = raw.settings.theme;
+    }
+    if (
+      typeof raw.settings.backgroundColor === 'string' &&
+      /^#[0-9a-f]{6}$/i.test(raw.settings.backgroundColor)
+    ) {
+      base.settings.backgroundColor = raw.settings.backgroundColor;
+    }
+    if (AVATAR_IDS.includes(raw.settings.avatar)) {
+      base.settings.avatar = raw.settings.avatar;
     }
   }
 
@@ -136,6 +160,7 @@ export class ProgressionStore {
       completedLevels: [...this.data.completedLevels],
       bestScores: { ...this.data.bestScores },
       audio: { ...this.data.audio },
+      settings: { ...this.data.settings },
     };
   }
 
@@ -185,11 +210,30 @@ export class ProgressionStore {
     if (typeof partial.muted === 'boolean') {
       this.data.audio.muted = partial.muted;
     }
+    if (typeof partial.effectsEnabled === 'boolean') {
+      this.data.audio.effectsEnabled = partial.effectsEnabled;
+    }
     if (Number.isFinite(partial.bgmVolume)) {
       this.data.audio.bgmVolume = Math.max(0, Math.min(1, partial.bgmVolume));
     }
     if (Number.isFinite(partial.sfxVolume)) {
       this.data.audio.sfxVolume = Math.max(0, Math.min(1, partial.sfxVolume));
+    }
+    this.save();
+  }
+
+  setGameSettings(partial) {
+    if (THEME_IDS.includes(partial.theme)) {
+      this.data.settings.theme = partial.theme;
+    }
+    if (
+      typeof partial.backgroundColor === 'string' &&
+      /^#[0-9a-f]{6}$/i.test(partial.backgroundColor)
+    ) {
+      this.data.settings.backgroundColor = partial.backgroundColor;
+    }
+    if (AVATAR_IDS.includes(partial.avatar)) {
+      this.data.settings.avatar = partial.avatar;
     }
     this.save();
   }

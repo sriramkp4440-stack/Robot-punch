@@ -20,6 +20,10 @@ export class AudioManager {
     return this.store?.getSnapshot().audio?.sfxVolume ?? 0.75;
   }
 
+  areEffectsEnabled() {
+    return this.store?.getSnapshot().audio?.effectsEnabled !== false;
+  }
+
   getBgmVolume() {
     return this.store?.getSnapshot().audio?.bgmVolume ?? 0.45;
   }
@@ -50,7 +54,7 @@ export class AudioManager {
   }
 
   #tone({ freq = 440, endFreq = null, duration = 0.1, type = 'square', gain = 0.2, delay = 0 } = {}) {
-    if (this.isMuted() || !this.ctx) return;
+    if (this.isMuted() || !this.areEffectsEnabled() || !this.ctx) return;
     const now = this.ctx.currentTime + delay;
     const osc = this.ctx.createOscillator();
     const amp = this.ctx.createGain();
