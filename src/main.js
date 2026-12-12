@@ -25,7 +25,17 @@ async function bootstrap() {
   });
   const engine = new GameEngine({ store });
   const session = new SessionManager({ engine, store });
-  ui = new UIManager({ engine, store, audio, bgm });
+  const handleExitApp = () => {
+    void bgm.stop(false);
+    session.markExit();
+    engine.exitApp();
+    try {
+      window.close();
+    } catch {
+      // Browsers that disallow script-closing user tabs stay on the clean Exited screen
+    }
+  };
+  ui = new UIManager({ engine, store, audio, bgm, onExitApp: handleExitApp });
 
   const loadingScreen = new LoadingScreenController({
     screenEl: document.getElementById('screen-loading'),
@@ -73,13 +83,14 @@ async function bootstrap() {
         }
         if (snap.state === GAME_STATES.PLAYING) {
           const isResumingSameLevel =
-            previousState === GAME_STATES.PAUSED && previousLevel === snap.currentLevelNumber;
+            (previousState === GAME_STATES.PAUSED || previousState === GAME_STATES.EXIT_CONFIRM) &&
+            previousLevel === snap.currentLevelNumber;
           if (isResumingSameLevel) {
             void bgm.resume();
           } else {
             void bgm.playForLevel(snap.currentLevelNumber);
           }
-        } else if (snap.state === GAME_STATES.PAUSED) {
+        } else if (snap.state === GAME_STATES.PAUSED || snap.state === GAME_STATES.EXIT_CONFIRM) {
           void bgm.pause();
         } else {
           void bgm.stop(true);

@@ -47,6 +47,7 @@ test('Game appearance and sound-effect preferences are validated and persisted',
     theme: 'ember',
     backgroundColor: '#123456',
     avatar: 'sentinel',
+    robotName: 'MY ROBOT',
   });
   store.setAudioSettings({ effectsEnabled: false, sfxVolume: 0.3 });
 
@@ -55,6 +56,7 @@ test('Game appearance and sound-effect preferences are validated and persisted',
     theme: 'ember',
     backgroundColor: '#123456',
     avatar: 'sentinel',
+    robotName: 'MY ROBOT',
   });
   assert.equal(restored.audio.effectsEnabled, false);
   assert.equal(restored.audio.sfxVolume, 0.3);
@@ -65,6 +67,7 @@ test('Game appearance and sound-effect preferences are validated and persisted',
   assert.equal(sanitized.settings.theme, 'cyber');
   assert.equal(sanitized.settings.backgroundColor, '#101a20');
   assert.equal(sanitized.settings.avatar, 'classic');
+  assert.equal(sanitized.settings.robotName, 'VETTAIYAN');
 });
 
 test('GameEngine enforces locked-level restrictions and Victory on Level 15', () => {

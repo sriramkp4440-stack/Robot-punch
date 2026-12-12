@@ -17,6 +17,10 @@
           <span id="hud-level" class="hud-value">01 / 15</span>
         </div>
         <div class="hud-pill">
+          <span class="hud-label">ROBOT</span>
+          <span id="hud-player-name" class="hud-value">VETTAIYAN</span>
+        </div>
+        <div class="hud-pill">
           <span class="hud-label">OBJECTIVE</span>
           <span id="hud-objective" class="hud-value">KO 0 / 8</span>
         </div>
@@ -49,6 +53,7 @@
         <button id="btn-bgm-mute" class="icon-btn" type="button" title="Mute/Unmute Music" aria-label="Toggle Background Music">🎵</button>
         <button id="btn-mute" class="icon-btn" type="button" title="Mute/Unmute Sound Effects" aria-label="Toggle Sound Effects">🔊</button>
         <button id="btn-pause" class="icon-btn" type="button" title="Pause (P / Esc)" aria-label="Pause Game">⏸</button>
+        <button id="btn-exit" class="icon-btn icon-btn-exit" type="button" title="Exit Game" aria-label="Exit Game">✕</button>
       </div>
     </header>
 
@@ -108,6 +113,7 @@
           <div class="menu-actions">
             <button id="btn-start" class="btn btn-primary" type="button">START GAME (LEVEL 1)</button>
             <button id="btn-levels" class="btn btn-secondary" type="button">LEVEL SELECT (15)</button>
+            <button id="btn-menu-exit" class="btn btn-danger" type="button">EXIT GAME</button>
           </div>
           <fieldset class="settings-panel">
             <legend>GAME SETTINGS</legend>
@@ -118,6 +124,22 @@
                 <option value="sentinel">Sentinel</option>
                 <option value="chibi">Chibi</option>
               </select>
+            </label>
+            <label>
+              <span>ROBOT NAME</span>
+              <input id="pref-robot-name" type="text" maxlength="16" autocomplete="off" />
+            </label>
+            <label>
+              <span>GAME THEME</span>
+              <select id="pref-theme">
+                <option value="cyber">Cyber</option>
+                <option value="ember">Ember</option>
+                <option value="forest">Forest</option>
+              </select>
+            </label>
+            <label>
+              <span>BACKGROUND COLOUR</span>
+              <input id="pref-background" type="color" />
             </label>
             <label class="settings-checkbox">
               <span>SOUND EFFECTS</span>
@@ -150,7 +172,7 @@
           <div class="panel-header">
             <h2>SELECT ARENA LEVEL</h2>
             <div class="panel-header-actions">
-              <button id="btn-levels-continue" class="btn btn-primary" type="button">CONTINUE</button>
+              <button id="btn-levels-continue" class="btn btn-primary" type="button">CONTINUE (LEVEL 1)</button>
               <button id="btn-levels-back" class="btn btn-ghost" type="button">BACK</button>
             </div>
           </div>
@@ -169,6 +191,32 @@
             <button id="btn-pause-restart" class="btn btn-secondary" type="button">RESTART LEVEL</button>
             <button id="btn-pause-levels" class="btn btn-ghost" type="button">LEVEL SELECT</button>
             <button id="btn-pause-menu" class="btn btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Exit Confirmation Overlay -->
+      <section id="screen-exit-confirm" class="overlay-screen" aria-label="Exit Confirmation">
+        <div class="panel modal-panel">
+          <div class="badge badge-danger">EXIT MATCH</div>
+          <h2>LEAVE ARENA?</h2>
+          <p id="exit-level-name" class="subtitle">Level 1 — Choose to resume, go back to front, or exit the app.</p>
+          <div class="menu-actions">
+            <button id="btn-exit-back" class="btn btn-primary" type="button">BACK TO GAME</button>
+            <button id="btn-exit-front" class="btn btn-secondary" type="button">BACK TO FRONT</button>
+            <button id="btn-exit-confirm" class="btn btn-danger" type="button">EXIT APP</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Exited Screen -->
+      <section id="screen-exited" class="overlay-screen" aria-label="Game Exited">
+        <div class="panel modal-panel">
+          <div class="badge">SESSION CLOSED</div>
+          <h2>ROBOT PUNCH EXITED</h2>
+          <p class="subtitle">You have exited the game. You can close this window or relaunch anytime.</p>
+          <div class="menu-actions">
+            <button id="btn-relaunch" class="btn btn-primary" type="button">RELAUNCH GAME</button>
           </div>
         </div>
       </section>

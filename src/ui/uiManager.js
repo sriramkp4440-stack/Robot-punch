@@ -6,11 +6,12 @@ import { OBJECTIVE_TYPES, getLevelConfig } from '../levels/levelConfigs.js';
  * and post-match summary panels.
  */
 export class UIManager {
-  constructor({ engine, store, audio = null, bgm = null }) {
+  constructor({ engine, store, audio = null, bgm = null, onExitApp = null }) {
     this.engine = engine;
     this.store = store;
     this.audio = audio;
     this.bgm = bgm;
+    this.onExitApp = onExitApp;
 
     this.hudEl = document.getElementById('hud');
     this.touchEl = document.getElementById('touch-controls');
@@ -30,6 +31,8 @@ export class UIManager {
       [GAME_STATES.LEVEL_SELECT]: document.getElementById('screen-levels'),
       [GAME_STATES.PLAYING]: null,
       [GAME_STATES.PAUSED]: document.getElementById('screen-pause'),
+      [GAME_STATES.EXIT_CONFIRM]: document.getElementById('screen-exit-confirm'),
+      [GAME_STATES.EXITED]: document.getElementById('screen-exited'),
       [GAME_STATES.LEVEL_COMPLETE]: document.getElementById('screen-complete'),
       [GAME_STATES.GAME_OVER]: document.getElementById('screen-gameover'),
       [GAME_STATES.VICTORY]: document.getElementById('screen-victory'),
@@ -48,6 +51,9 @@ export class UIManager {
     const volumeInput = document.getElementById('pref-sfx-volume');
     const bgmEnabledInput = document.getElementById('pref-bgm-enabled');
     const bgmVolumeInput = document.getElementById('pref-bgm-volume');
+    const themeInput = document.getElementById('pref-theme');
+    const backgroundInput = document.getElementById('pref-background');
+    const robotNameInput = document.getElementById('pref-robot-name');
 
     avatarInput?.addEventListener('change', () => {
       this.store.setGameSettings({ avatar: avatarInput.value });
@@ -74,6 +80,17 @@ export class UIManager {
         this.store.setAudioSettings({ bgmVolume: vol });
       }
     });
+    themeInput?.addEventListener('change', () => {
+      this.store.setGameSettings({ theme: themeInput.value });
+      this.#applyPreferences();
+    });
+    backgroundInput?.addEventListener('input', () => {
+      this.store.setGameSettings({ backgroundColor: backgroundInput.value });
+      this.#applyPreferences();
+    });
+    robotNameInput?.addEventListener('input', () => {
+      this.store.setGameSettings({ robotName: robotNameInput.value });
+    });
   }
 
   #syncSettings() {
@@ -83,21 +100,26 @@ export class UIManager {
     const volumeInput = document.getElementById('pref-sfx-volume');
     const bgmEnabledInput = document.getElementById('pref-bgm-enabled');
     const bgmVolumeInput = document.getElementById('pref-bgm-volume');
+    const themeInput = document.getElementById('pref-theme');
+    const backgroundInput = document.getElementById('pref-background');
+    const robotNameInput = document.getElementById('pref-robot-name');
     if (avatarInput) avatarInput.value = save.settings.avatar;
     if (effectsInput) effectsInput.checked = save.audio.effectsEnabled;
     if (volumeInput) volumeInput.value = String(save.audio.sfxVolume);
     if (bgmEnabledInput) bgmEnabledInput.checked = save.audio.bgmEnabled !== false;
     if (bgmVolumeInput) bgmVolumeInput.value = String(save.audio.bgmVolume);
-    this.#applyFixedTheme();
+    if (themeInput) themeInput.value = save.settings.theme;
+    if (backgroundInput) backgroundInput.value = save.settings.backgroundColor;
+    if (robotNameInput) robotNameInput.value = save.settings.robotName;
+    this.#applyPreferences();
   }
 
-  #applyFixedTheme() {
-    const colors = THEME_CONFIG.cyber;
+  #applyPreferences() {
+    const settings = this.store.getSnapshot().settings;
+    const colors = THEME_CONFIG[settings.theme] || THEME_CONFIG.cyber;
     document.documentElement.style.setProperty('--theme-accent', colors.accent);
-    document.documentElement.style.setProperty('--theme-bg-top', colors.bgTop);
+    document.documentElement.style.setProperty('--theme-bg-top', settings.backgroundColor);
     document.documentElement.style.setProperty('--theme-bg-bottom', colors.bgBottom);
-    document.documentElement.style.setProperty('--bg-deep', '#080d12');
-    document.documentElement.style.setProperty('--bg-panel', 'rgba(15, 23, 30, 0.96)');
     document.documentElement.style.setProperty('--theme-panel-border', `${colors.accent}42`);
   }
 
@@ -110,9 +132,17 @@ export class UIManager {
     };
 
     click('btn-start', () => {
-      this.engine.startLevel(1);
+      const latestUnlocked = this.store.getSnapshot().unlockedUpTo;
+      this.engine.startLevel(latestUnlocked);
     });
     click('btn-levels', () => this.engine.openLevelSelect());
+    click('btn-menu-exit', () => {
+      if (typeof this.onExitApp === 'function') {
+        this.onExitApp();
+      } else {
+        this.engine.exitApp();
+      }
+    });
     click('btn-levels-continue', () => {
       const latestUnlocked = this.store.getSnapshot().unlockedUpTo;
       this.engine.startLevel(latestUnlocked);
@@ -120,6 +150,17 @@ export class UIManager {
     click('btn-levels-back', () => this.engine.openMenu());
 
     click('btn-pause', () => this.engine.togglePause());
+    click('btn-exit', () => this.engine.openExitPrompt());
+    click('btn-exit-back', () => this.engine.cancelExitPrompt());
+    click('btn-exit-front', () => this.engine.openMenu());
+    click('btn-exit-confirm', () => {
+      if (typeof this.onExitApp === 'function') {
+        this.onExitApp();
+      } else {
+        this.engine.exitApp();
+      }
+    });
+    click('btn-relaunch', () => this.engine.startLevel(1));
     click('btn-resume', () => this.engine.resume());
     click('btn-pause-restart', () => this.engine.restartLevel());
     click('btn-pause-levels', () => this.engine.openLevelSelect());
@@ -174,7 +215,10 @@ export class UIManager {
     Object.values(this.screens).forEach((el) => el?.classList.remove('active'));
     this.screens[snap.state]?.classList.add('active');
 
-    const inArena = snap.state === GAME_STATES.PLAYING || snap.state === GAME_STATES.PAUSED;
+    const inArena =
+      snap.state === GAME_STATES.PLAYING ||
+      snap.state === GAME_STATES.PAUSED ||
+      snap.state === GAME_STATES.EXIT_CONFIRM;
     this.hudEl?.classList.toggle('hidden', !inArena);
     this.touchEl?.classList.toggle('hidden', snap.state !== GAME_STATES.PLAYING);
 
@@ -186,7 +230,7 @@ export class UIManager {
 
     const startBtn = document.getElementById('btn-start');
     if (startBtn) {
-      startBtn.textContent = 'START GAME (LEVEL 1)';
+      startBtn.textContent = `START GAME (LEVEL ${snap.progression.unlockedUpTo})`;
     }
 
     if (snap.state === GAME_STATES.LEVEL_SELECT) {
@@ -204,6 +248,11 @@ export class UIManager {
       const pauseLimit = document.getElementById('pause-limit');
       if (pauseLimit) {
         pauseLimit.textContent = `Pauses remaining: ${MAX_PAUSES_PER_LEVEL - snap.run.pauseCount} / ${MAX_PAUSES_PER_LEVEL}`;
+      }
+    } else if (snap.state === GAME_STATES.EXIT_CONFIRM) {
+      const exitName = document.getElementById('exit-level-name');
+      if (exitName) {
+        exitName.textContent = `Level ${snap.currentLevelNumber} (${snap.levelTitle}) — Go back to the fight or exit to the front menu?`;
       }
     } else if (snap.state === GAME_STATES.LEVEL_COMPLETE) {
       this.#renderCompleteStats(snap);
@@ -235,6 +284,11 @@ export class UIManager {
 
     if (this.levelEl) {
       this.levelEl.textContent = `${String(snap.currentLevelNumber).padStart(2, '0')} / ${TOTAL_LEVELS}`;
+    }
+
+    const playerNameEl = document.getElementById('hud-player-name');
+    if (playerNameEl) {
+      playerNameEl.textContent = snap.preferences.robotName;
     }
 
     if (this.objectiveEl && levelConfig) {

@@ -138,6 +138,7 @@ test('Pause allowance is three per level and a failed timeout gets one retry bef
     theme: 'ember',
     backgroundColor: '#112233',
     avatar: 'sentinel',
+    robotName: 'VETTAIYAN',
   });
 
   // The first failure retries Level 5 and uses the one second chance.
@@ -160,6 +161,7 @@ test('Pause allowance is three per level and a failed timeout gets one retry bef
     theme: 'ember',
     backgroundColor: '#112233',
     avatar: 'sentinel',
+    robotName: 'VETTAIYAN',
   });
   for (let i = 0; i < 40; i++) {
     engine.update(0.05);
@@ -192,6 +194,40 @@ test('Returning to Main Menu within active session preserves unlocked progressio
   assert.equal(store.getSnapshot().settings.avatar, 'chibi');
 });
 
+test('In-game Exit prompt freezes gameplay without consuming a pause and allows Back or Exit to Front', () => {
+  const store = new ProgressionStore(createMemoryStorage());
+  const engine = new GameEngine({ store });
+
+  assert.equal(engine.startLevel(1), true);
+  engine.update(0.5);
+  const timeBeforeExitPrompt = engine.run.timeRemaining;
+
+  // Opening exit prompt freezes timer without consuming a pause
+  assert.equal(engine.openExitPrompt(), true);
+  assert.equal(engine.state, GAME_STATES.EXIT_CONFIRM);
+  assert.equal(engine.run.pauseCount, 0);
+  engine.update(2.0);
+  assert.equal(engine.run.timeRemaining, timeBeforeExitPrompt);
+
+  // Back to game resumes playing
+  assert.equal(engine.cancelExitPrompt(), true);
+  assert.equal(engine.state, GAME_STATES.PLAYING);
+  assert.equal(engine.run.pauseCount, 0);
+
+  // Opening exit prompt again and choosing Back to Front returns to Main Menu
+  assert.equal(engine.openExitPrompt(), true);
+  engine.openMenu();
+  assert.equal(engine.state, GAME_STATES.MENU);
+
+  // Starting again, opening exit prompt, and choosing Exit App enters EXITED state
+  assert.equal(engine.startLevel(1), true);
+  assert.equal(engine.openExitPrompt(), true);
+  assert.equal(engine.exitApp(), true);
+  assert.equal(engine.state, GAME_STATES.EXITED);
+  engine.openMenu();
+  assert.equal(engine.state, GAME_STATES.MENU);
+});
+
 test('Core constants sanity: player center and strike zone geometry are non-overlapping', () => {
   assert.ok(PLAYER_X > STRIKE_ZONE.GOOD_MAX);
   assert.ok(STRIKE_ZONE.MIN_DIST < STRIKE_ZONE.GOOD_MIN);
@@ -206,7 +242,7 @@ test('All DOM IDs referenced by main.js and uiManager.js exist in index.html', (
 
   assert.equal(html.includes('id="btn-continue"'), false);
   assert.equal(html.includes('id="pref-bgm-1"'), false);
-  assert.equal(html.includes('id="pref-theme"'), false);
+  assert.equal(html.includes('id="pref-theme"'), true);
   assert.equal(html.includes('id="screen-levels"'), true);
   assert.equal(html.includes('id="level-grid"'), true);
 

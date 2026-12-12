@@ -154,13 +154,13 @@ test('Scenario 6: Close and reopen browser after more than 30 minutes resets and
   assert.equal(newStore.isLevelCompleted(1), false);
 });
 
-test('Scenario 7 & 8: BGM track & theme pickers are removed from UI, rotation is automatic, and SFX remain unchanged', () => {
+test('Scenario 7 & 8: Theme controls and automatic BGM rotation remain available', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.equal(html.includes('id="pref-bgm-1"'), false);
   assert.equal(html.includes('id="pref-bgm-2"'), false);
   assert.equal(html.includes('id="pref-bgm-3"'), false);
-  assert.equal(html.includes('id="pref-theme"'), false);
-  assert.equal(html.includes('id="pref-background"'), false);
+  assert.equal(html.includes('id="pref-theme"'), true);
+  assert.equal(html.includes('id="pref-background"'), true);
 
   // Automatic 3-track rotation remains fixed across all 15 levels
   assert.equal(getTrackIdForLevel(1), 'bgm1');
@@ -170,11 +170,12 @@ test('Scenario 7 & 8: BGM track & theme pickers are removed from UI, rotation is
   assert.equal(getTrackIdForLevel(14), 'bgm2');
   assert.equal(getTrackIdForLevel(15), 'bgm3');
 
-  // Fixed theme enforced in engine snapshot
+  // Saved theme and background colour are used by the engine snapshot
   const store = new ProgressionStore(createMemoryStorage());
   store.setGameSettings({ theme: 'ember', backgroundColor: '#123456' });
   const engine = new GameEngine({ store });
-  assert.equal(engine.getSnapshot().preferences.theme, 'cyber');
+  assert.equal(engine.getSnapshot().preferences.theme, 'ember');
+  assert.equal(engine.getSnapshot().preferences.backgroundColor, '#123456');
 
   // Existing SFX methods & controls remain intact
   const sfx = new AudioManager({ store });
@@ -184,4 +185,25 @@ test('Scenario 7 & 8: BGM track & theme pickers are removed from UI, rotation is
   sfx.playPunchWhoosh();
   sfx.playHit(true);
   sfx.playDefeat();
+});
+
+test('Exiting the game clears campaign progress and reopens from Level 1', () => {
+  const { adapter, getNow, session } = setupSession();
+  session.markExit(getNow());
+
+  const newStore = new ProgressionStore(adapter);
+  const newEngine = new GameEngine({ store: newStore });
+  const newSession = new SessionManager({
+    engine: newEngine,
+    store: newStore,
+    adapter,
+    now: getNow,
+  });
+
+  const launch = newSession.restoreOnLaunch();
+  assert.equal(launch.action, 'restart_from_level_1');
+  assert.equal(newEngine.state, GAME_STATES.PLAYING);
+  assert.equal(newEngine.currentLevelNumber, 1);
+  assert.equal(newStore.isLevelUnlocked(1), true);
+  assert.equal(newStore.isLevelUnlocked(2), false);
 });

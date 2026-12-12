@@ -150,6 +150,17 @@ html, body {
   background: var(--accent-mid);
 }
 
+.icon-btn-exit {
+  border-color: color-mix(in srgb, var(--red) 52%, transparent);
+  background: color-mix(in srgb, var(--red) 14%, transparent);
+  color: var(--red);
+  font-weight: 800;
+}
+
+.icon-btn-exit:hover {
+  background: color-mix(in srgb, var(--red) 28%, transparent);
+}
+
 /* Stage & Canvas */
 .stage-wrap {
   position: relative;
@@ -430,6 +441,12 @@ html, body {
   border-color: rgba(255, 255, 255, 0.14);
 }
 
+.btn-danger {
+  background: color-mix(in srgb, var(--red) 18%, transparent);
+  color: var(--red);
+  border-color: color-mix(in srgb, var(--red) 55%, transparent);
+}
+
 .btn:hover {
   filter: brightness(1.12);
   box-shadow: 0 8px 20px color-mix(in srgb, var(--theme-accent) 15%, transparent);
@@ -487,6 +504,16 @@ html, body {
   border-radius: 5px;
   background: #121d23;
   color: var(--text-main);
+}
+
+.settings-panel input[type="text"] {
+  width: 105px;
+  padding: 5px 7px;
+  border: 1px solid var(--border-glow);
+  border-radius: 5px;
+  background: #121d23;
+  color: var(--text-main);
+  text-transform: uppercase;
 }
 
 .settings-panel input[type="color"] {

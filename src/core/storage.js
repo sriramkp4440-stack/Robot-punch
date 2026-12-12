@@ -22,6 +22,7 @@ export function createDefaultSave() {
       theme: 'cyber',
       backgroundColor: '#101a20',
       avatar: 'classic',
+      robotName: 'VETTAIYAN',
     },
   };
 }
@@ -123,6 +124,12 @@ export function sanitizeSaveData(raw) {
     }
     if (AVATAR_IDS.includes(raw.settings.avatar)) {
       base.settings.avatar = raw.settings.avatar;
+    }
+    if (typeof raw.settings.robotName === 'string') {
+      const cleanName = raw.settings.robotName.trim().slice(0, 16);
+      if (cleanName) {
+        base.settings.robotName = cleanName;
+      }
     }
   }
 
@@ -246,6 +253,10 @@ export class ProgressionStore {
     }
     if (AVATAR_IDS.includes(partial.avatar)) {
       this.data.settings.avatar = partial.avatar;
+    }
+    if (typeof partial.robotName === 'string') {
+      const cleanName = partial.robotName.trim().slice(0, 16);
+      this.data.settings.robotName = cleanName || 'VETTAIYAN';
     }
     this.save();
   }

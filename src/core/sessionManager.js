@@ -33,6 +33,7 @@ export class SessionManager {
         backgroundEnteredAt: Number.isFinite(parsed.backgroundEnteredAt) ? parsed.backgroundEnteredAt : null,
         lastActiveAt: Number.isFinite(parsed.lastActiveAt) ? parsed.lastActiveAt : null,
         wasInSession: Boolean(parsed.wasInSession),
+        restartFromLevelOneOnLaunch: Boolean(parsed.restartFromLevelOneOnLaunch),
       };
     } catch {
       return null;
@@ -62,6 +63,7 @@ export class SessionManager {
       this.#hasPreservableProgress() ||
       this.engine.state === GAME_STATES.PLAYING ||
       this.engine.state === GAME_STATES.PAUSED ||
+      this.engine.state === GAME_STATES.EXIT_CONFIRM ||
       this.engine.state === GAME_STATES.LEVEL_SELECT ||
       this.engine.state === GAME_STATES.LEVEL_COMPLETE;
 
@@ -88,6 +90,7 @@ export class SessionManager {
       this.#hasPreservableProgress() ||
       this.engine.state === GAME_STATES.PLAYING ||
       this.engine.state === GAME_STATES.PAUSED ||
+      this.engine.state === GAME_STATES.EXIT_CONFIRM ||
       this.engine.state === GAME_STATES.LEVEL_SELECT ||
       this.engine.state === GAME_STATES.LEVEL_COMPLETE;
 
@@ -95,6 +98,24 @@ export class SessionManager {
       backgroundEnteredAt: existingBg !== null ? existingBg : currentTime,
       lastActiveAt: prev?.lastActiveAt ?? currentTime,
       wasInSession,
+    });
+  }
+
+  /**
+   * Clears campaign progress and requests a fresh Level 1 launch on reopen.
+   * Theme, audio, and avatar preferences remain saved.
+   */
+  markExit(currentTime = this.now()) {
+    this.store.resetAllProgress();
+    this.engine.pendingLevelTimeBonus = null;
+    this.engine.secondChanceUsed = false;
+    this.engine.autoRestartTimer = 0;
+    this.hasResetForCurrentTimeout = false;
+    this.#writeMeta({
+      backgroundEnteredAt: null,
+      lastActiveAt: currentTime,
+      wasInSession: false,
+      restartFromLevelOneOnLaunch: true,
     });
   }
 
@@ -154,6 +175,21 @@ export class SessionManager {
     const meta = this.#readMeta();
     const hasProgress = this.#hasPreservableProgress();
     const referenceTs = meta?.backgroundEnteredAt ?? meta?.lastActiveAt ?? null;
+
+    if (meta?.restartFromLevelOneOnLaunch) {
+      this.store.resetAllProgress();
+      this.engine.pendingLevelTimeBonus = null;
+      this.engine.secondChanceUsed = false;
+      this.engine.autoRestartTimer = 0;
+      this.#writeMeta({
+        backgroundEnteredAt: null,
+        lastActiveAt: currentTime,
+        wasInSession: false,
+        restartFromLevelOneOnLaunch: false,
+      });
+      this.engine.startLevel(1);
+      return { action: 'restart_from_level_1', elapsedMs: 0 };
+    }
 
     if (referenceTs === null && !hasProgress) {
       this.markActive(currentTime);

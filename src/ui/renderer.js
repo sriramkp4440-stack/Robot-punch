@@ -192,22 +192,42 @@ export class ArenaRenderer {
     const px = player.x + hurtShift;
     const py = player.y + bob;
 
-    // Floor shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
     ctx.beginPath();
-    ctx.ellipse(player.x, ARENA_FLOOR_Y + 4, 34, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(player.x, ARENA_FLOOR_Y + 4, 38, 9, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Legs / Thruster base
-    ctx.fillStyle = '#26383d';
-    const legWidth = avatar === 'sentinel' ? 16 : 14;
-    ctx.fillRect(px - 18, py - 24, legWidth, 24);
-    ctx.fillRect(px + 4, py - 24, legWidth, 24);
-    ctx.fillStyle = accent;
-    ctx.fillRect(px - 20, py - 6, 18, 6);
-    ctx.fillRect(px + 2, py - 6, 18, 6);
+    const bodyGradient = ctx.createLinearGradient(px - 30, py - 80, px + 30, py - 20);
+    bodyGradient.addColorStop(0, '#78929a');
+    bodyGradient.addColorStop(0.22, avatar === 'sentinel' ? '#30464c' : '#43585d');
+    bodyGradient.addColorStop(0.72, avatar === 'chibi' ? '#2d4649' : '#22343a');
+    bodyGradient.addColorStop(1, '#101a20');
 
-    // Torso chassis
+    // Articulated legs and armored feet
+    ctx.strokeStyle = '#9bb4b8';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(px - 10, py - 30);
+    ctx.lineTo(px - 13, py - 12);
+    ctx.moveTo(px + 10, py - 30);
+    ctx.lineTo(px + 13, py - 12);
+    ctx.stroke();
+    ctx.fillStyle = '#17252b';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.5;
+    this.#roundedRectPath(ctx, px - 24, py - 12, 22, 12, 4);
+    ctx.fill();
+    ctx.stroke();
+    this.#roundedRectPath(ctx, px + 2, py - 12, 22, 12, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = accent;
+    ctx.fillRect(px - 20, py - 5, 14, 3);
+    ctx.fillRect(px + 6, py - 5, 14, 3);
+
+    // Torso shell with layered armor
     const bodyColor =
       player.hitFlashTimer > 0
         ? PALETTE.RED
@@ -218,81 +238,199 @@ export class ArenaRenderer {
         : avatar === 'chibi'
         ? '#354c51'
         : '#2d4147';
-    ctx.fillStyle = bodyColor;
+    ctx.fillStyle = player.hitFlashTimer > 0 ? bodyColor : bodyGradient;
     ctx.strokeStyle = accent;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.2;
     if (avatar === 'chibi') {
-      this.#roundedRectPath(ctx, px - 25, py - 74, 50, 52, 12);
+      this.#roundedRectPath(ctx, px - 27, py - 76, 54, 54, 13);
       ctx.fill();
       ctx.stroke();
     } else {
-      const bodyWidth = avatar === 'sentinel' ? 54 : 48;
-      ctx.fillRect(px - bodyWidth / 2, py - 74, bodyWidth, 52);
-      ctx.strokeRect(px - bodyWidth / 2, py - 74, bodyWidth, 52);
+      const bodyWidth = avatar === 'sentinel' ? 58 : 52;
+      this.#roundedRectPath(ctx, px - bodyWidth / 2, py - 76, bodyWidth, 54, 8);
+      ctx.fill();
+      ctx.stroke();
       if (avatar === 'sentinel') {
-        ctx.fillStyle = '#1d2c31';
-        ctx.fillRect(px - 34, py - 70, 10, 28);
-        ctx.fillRect(px + 24, py - 70, 10, 28);
+        ctx.fillStyle = '#16262c';
+        ctx.fillRect(px - 37, py - 69, 11, 31);
+        ctx.fillRect(px + 26, py - 69, 11, 31);
       }
     }
 
-    // Chest reactor core
+    ctx.strokeStyle = 'rgba(220, 245, 242, 0.32)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(px - 16, py - 65);
+    ctx.lineTo(px - 7, py - 60);
+    ctx.lineTo(px - 16, py - 52);
+    ctx.moveTo(px + 16, py - 65);
+    ctx.lineTo(px + 7, py - 60);
+    ctx.lineTo(px + 16, py - 52);
+    ctx.stroke();
+
+    // Reactor core and energy halo
+    ctx.save();
+    ctx.shadowBlur = 16;
+    ctx.shadowColor = accent;
     ctx.fillStyle = player.action === PLAYER_ACTION.WHIFF_RECOVERY ? PALETTE.AMBER : accent;
     ctx.beginPath();
-    ctx.arc(px, py - 48, 9, 0, Math.PI * 2);
+    ctx.arc(px, py - 48, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#efffff';
+    ctx.beginPath();
+    ctx.arc(px, py - 48, 4, 0, Math.PI * 2);
     ctx.fill();
 
-    // Head & glowing visor
-    ctx.fillStyle = avatar === 'sentinel' ? '#22353a' : '#31494d';
-    const headWidth = avatar === 'chibi' ? 42 : avatar === 'sentinel' ? 42 : 36;
+    // In-game identity plate
+    const robotName = String(preferences.robotName || 'VETTAIYAN').trim().slice(0, 16).toUpperCase();
+    ctx.fillStyle = '#0b1419';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1;
+    this.#roundedRectPath(ctx, px - 25, py - 36, 50, 13, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = PALETTE.WHITE;
+    ctx.font = '700 8px Bahnschrift, "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(robotName, px, py - 29.5);
+    ctx.textBaseline = 'alphabetic';
+
+    // Helmet, faceplate and glowing visor
+    const headGradient = ctx.createLinearGradient(px - 25, py - 108, px + 25, py - 76);
+    headGradient.addColorStop(0, '#93adb1');
+    headGradient.addColorStop(0.28, avatar === 'sentinel' ? '#31484e' : '#3d555b');
+    headGradient.addColorStop(1, '#17262c');
+    ctx.fillStyle = headGradient;
+    const headWidth = avatar === 'chibi' ? 44 : avatar === 'sentinel' ? 44 : 38;
     const headX = px - headWidth / 2;
     if (avatar === 'chibi') {
-      this.#roundedRectPath(ctx, headX, py - 104, headWidth, 32, 10);
+      this.#roundedRectPath(ctx, headX, py - 106, headWidth, 34, 11);
       ctx.fill();
       ctx.stroke();
     } else {
-      ctx.fillRect(headX, py - 102, headWidth, 26);
-      ctx.strokeRect(headX, py - 102, headWidth, 26);
+      this.#roundedRectPath(ctx, headX, py - 104, headWidth, 30, 7);
+      ctx.fill();
+      ctx.stroke();
     }
 
-    // Antenna
+    // Crown antenna
     ctx.strokeStyle = accent;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(px, py - (avatar === 'chibi' ? 104 : 102));
-    ctx.lineTo(px, py - (avatar === 'chibi' ? 110 : avatar === 'sentinel' ? 118 : 114));
+    ctx.moveTo(px, py - (avatar === 'chibi' ? 106 : 104));
+    ctx.lineTo(px, py - (avatar === 'chibi' ? 114 : avatar === 'sentinel' ? 122 : 118));
     ctx.stroke();
     ctx.fillStyle = avatar === 'sentinel' ? PALETTE.MAGENTA : PALETTE.AMBER;
     ctx.beginPath();
-    ctx.arc(px, py - (avatar === 'chibi' ? 112 : avatar === 'sentinel' ? 120 : 116), 3.5, 0, Math.PI * 2);
+    ctx.arc(px, py - (avatar === 'chibi' ? 116 : avatar === 'sentinel' ? 124 : 120), 4, 0, Math.PI * 2);
     ctx.fill();
 
-    // Visor oriented toward facing direction
+    ctx.save();
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = accent;
     ctx.fillStyle = player.hitFlashTimer > 0 ? '#ffffff' : accent;
-    const visorWidth = avatar === 'sentinel' ? 22 : 14;
-    ctx.fillRect(px + (dir > 0 ? -2 : -visorWidth + 2), py - 94, visorWidth, avatar === 'chibi' ? 7 : 8);
+    const visorWidth = avatar === 'sentinel' ? 26 : avatar === 'chibi' ? 22 : 18;
+    const visorX = px + (dir > 0 ? -4 : -visorWidth + 4);
+    this.#roundedRectPath(ctx, visorX, py - 94, visorWidth, avatar === 'chibi' ? 8 : 9, 3);
+    ctx.fill();
+    ctx.restore();
 
-    // Piston Punch Arm
+    // Avatar-specific mechanical identity
+    if (avatar === 'sentinel') {
+      ctx.fillStyle = '#15252b';
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      for (const side of [-1, 1]) {
+        this.#roundedRectPath(ctx, px + side * 31 - 10, py - 70, 20, 22, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = PALETTE.MAGENTA;
+        ctx.beginPath();
+        ctx.arc(px + side * 31, py - 59, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#15252b';
+      }
+      ctx.strokeStyle = 'rgba(233, 142, 183, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(px - 18, py - 69);
+      ctx.lineTo(px, py - 61);
+      ctx.lineTo(px + 18, py - 69);
+      ctx.stroke();
+    } else if (avatar === 'chibi') {
+      ctx.fillStyle = '#263d42';
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(px + side * 25, py - 91, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.arc(px + side * 25, py - 91, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#263d42';
+      }
+      ctx.fillStyle = '#efffff';
+      ctx.beginPath();
+      ctx.arc(px - 6, py - 92, 2.5, 0, Math.PI * 2);
+      ctx.arc(px + 6, py - 92, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = '#19282d';
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.5;
+      for (const side of [-1, 1]) {
+        this.#roundedRectPath(ctx, px + side * 27 - 9, py - 68, 18, 15, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.arc(px + side * 27, py - 60, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#19282d';
+      }
+    }
+
+    // Piston punch arm with shoulder and glowing glove
     const ext = player.getPunchExtension ? player.getPunchExtension() : 0;
     const armBaseX = px + dir * 20;
     const armY = py - 56;
-    const reach = 18 + ext * 76;
+    const reachScale = avatar === 'sentinel' ? 0.92 : avatar === 'chibi' ? 0.72 : 1;
+    const reach = (18 + ext * 76) * reachScale;
 
-    // Piston shaft
-    ctx.strokeStyle = '#9bb8b4';
-    ctx.lineWidth = 8;
+    ctx.fillStyle = '#17262c';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(armBaseX, armY, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = avatar === 'sentinel' ? '#83999d' : '#9bb8b4';
+    ctx.lineWidth = avatar === 'sentinel' ? 11 : avatar === 'chibi' ? 7 : 9;
+    ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(armBaseX, armY);
     ctx.lineTo(armBaseX + dir * reach, armY);
     ctx.stroke();
 
-    // Boxing power glove (universal rounded-rect path for full webview compatibility)
     const fistX = armBaseX + dir * reach;
+    ctx.save();
+    ctx.shadowBlur = player.action === PLAYER_ACTION.PUNCH_ACTIVE ? 18 : 8;
+    ctx.shadowColor = player.action === PLAYER_ACTION.PUNCH_ACTIVE ? PALETTE.AMBER : accent;
     ctx.fillStyle = player.action === PLAYER_ACTION.PUNCH_ACTIVE ? PALETTE.AMBER : accent;
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2;
-    this.#roundedRectPath(ctx, fistX - 12, armY - 13, 24, 26, 6);
+    const gloveW = avatar === 'sentinel' ? 32 : avatar === 'chibi' ? 22 : 26;
+    const gloveH = avatar === 'sentinel' ? 32 : avatar === 'chibi' ? 24 : 28;
+    this.#roundedRectPath(ctx, fistX - gloveW / 2, armY - gloveH / 2, gloveW, gloveH, avatar === 'chibi' ? 11 : 7);
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
 
     ctx.globalAlpha = 1;
   }
@@ -405,44 +543,213 @@ export class ArenaRenderer {
       };
       const colors = paletteByType[enemy.type] || paletteByType.standard;
 
-      // Shadow
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
       ctx.beginPath();
-      ctx.ellipse(0, 4, 24, 6, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 4, enemy.type === 'heavy' ? 30 : 25, 7, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Treads / Legs
-      ctx.fillStyle = '#1b2438';
-      ctx.fillRect(-18, -16, 36, 16);
-      ctx.fillStyle = colors.trim;
-      ctx.fillRect(-14, -6, 8, 4);
-      ctx.fillRect(6, -6, 8, 4);
+      const w = enemy.type === 'heavy' ? 50 : enemy.type === 'hopper' ? 42 : 40;
+      const h = enemy.type === 'heavy' ? 58 : enemy.type === 'sprint' ? 42 : 48;
+      const bodyGradient = ctx.createLinearGradient(-w / 2, -h - 18, w / 2, -12);
+      bodyGradient.addColorStop(0, colors.trim);
+      bodyGradient.addColorStop(0.28, isFlash ? '#ffffff' : colors.body);
+      bodyGradient.addColorStop(1, '#111827');
 
-      // Chassis
-      const w = enemy.type === 'heavy' ? 46 : 38;
-      const h = enemy.type === 'heavy' ? 54 : 46;
-      ctx.fillStyle = isFlash ? '#ffffff' : colors.body;
+      // Articulated legs / treads
+      ctx.strokeStyle = '#7b8798';
+      ctx.lineWidth = enemy.type === 'heavy' ? 8 : 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-10, -18);
+      ctx.lineTo(-13, -5);
+      ctx.moveTo(10, -18);
+      ctx.lineTo(13, -5);
+      ctx.stroke();
+      ctx.fillStyle = '#111827';
+      ctx.strokeStyle = colors.trim;
+      ctx.lineWidth = 1.5;
+      this.#roundedRectPath(ctx, -23, -10, 18, 11, 4);
+      ctx.fill();
+      ctx.stroke();
+      this.#roundedRectPath(ctx, 5, -10, 18, 11, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Main chassis
+      ctx.fillStyle = bodyGradient;
       ctx.strokeStyle = inStrike ? PALETTE.AMBER : colors.trim;
-      ctx.lineWidth = inStrike ? 3 : 1.5;
-      ctx.fillRect(-w / 2, -16 - h, w, h);
-      ctx.strokeRect(-w / 2, -16 - h, w, h);
+      ctx.lineWidth = inStrike ? 3 : 2;
+      this.#roundedRectPath(ctx, -w / 2, -16 - h, w, h, enemy.type === 'hopper' ? 14 : 7);
+      ctx.fill();
+      ctx.stroke();
 
-      // Visor / Guard shield indicator
-      if (enemy.type === 'visor' && !enemy.visorOpen) {
-        ctx.fillStyle = PALETTE.CYAN;
-        ctx.fillRect(dir > 0 ? w / 2 - 4 : -w / 2 - 6, -16 - h + 4, 10, h - 8);
-      } else {
-        ctx.fillStyle = isFlash ? PALETTE.AMBER : '#0b1020';
-        ctx.fillRect(dir > 0 ? 0 : -14, -16 - h + 10, 14, 10);
-        ctx.fillStyle = PALETTE.AMBER;
-        ctx.fillRect(dir > 0 ? 4 : -10, -16 - h + 13, 6, 4);
+      // Chest armor and reactor
+      ctx.fillStyle = 'rgba(5, 10, 20, 0.62)';
+      this.#roundedRectPath(ctx, -w * 0.27, -h - 8, w * 0.54, h * 0.46, 5);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.24)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.save();
+      ctx.shadowBlur = 14;
+      ctx.shadowColor = colors.trim;
+      ctx.fillStyle = colors.trim;
+      ctx.beginPath();
+      ctx.arc(0, -h - 2, enemy.type === 'heavy' ? 8 : 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Head and visor
+      ctx.fillStyle = isFlash ? '#ffffff' : '#263341';
+      ctx.strokeStyle = colors.trim;
+      ctx.lineWidth = 1.5;
+      this.#roundedRectPath(ctx, -w * 0.38, -h - 33, w * 0.76, 20, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.save();
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = colors.trim;
+      ctx.fillStyle = colors.trim;
+      const visorW = enemy.type === 'visor' ? 26 : 20;
+      const visorX = dir > 0 ? -3 : -visorW + 3;
+      this.#roundedRectPath(ctx, visorX, -h - 27, visorW, 7, 3);
+      ctx.fill();
+      ctx.restore();
+
+      // Machined surface highlights and fasteners
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.34, -h - 6);
+      ctx.lineTo(w * 0.34, -h - 6);
+      ctx.moveTo(-w * 0.34, -16);
+      ctx.lineTo(w * 0.34, -16);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      for (const bx of [-w * 0.37, w * 0.37]) {
+        ctx.beginPath();
+        ctx.arc(bx, -h - 12, 1.6, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      // Multi-HP pip indicator for Armored Heavy
+      // Type-specific silhouette details
+      if (enemy.type === 'standard') {
+        ctx.fillStyle = '#1a2632';
+        ctx.strokeStyle = colors.trim;
+        ctx.lineWidth = 1.5;
+        this.#roundedRectPath(ctx, -w * 0.18, -h - 1, w * 0.36, 16, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = colors.trim;
+        ctx.fillRect(-w * 0.11, -h + 4, w * 0.22, 2);
+      } else if (enemy.type === 'sprint') {
+        ctx.fillStyle = colors.trim;
+        ctx.beginPath();
+        ctx.moveTo(-w / 2, -h - 11);
+        ctx.lineTo(-w / 2 - 13, -h - 4);
+        ctx.lineTo(-w / 2, -h + 2);
+        ctx.fill();
+        ctx.fillStyle = '#1a2632';
+        ctx.strokeStyle = colors.trim;
+        ctx.lineWidth = 2;
+        for (const side of [-1, 1]) {
+          this.#roundedRectPath(ctx, side * w * 0.28 - 5, -h - 14, 10, 27, 4);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.fillStyle = PALETTE.AMBER;
+        ctx.fillRect(-w * 0.2, -h - 10, w * 0.4, 3);
+      } else if (enemy.type === 'hopper') {
+        ctx.strokeStyle = colors.trim;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-12, -13);
+        ctx.lineTo(-18, -3);
+        ctx.moveTo(12, -13);
+        ctx.lineTo(18, -3);
+        ctx.stroke();
+        ctx.strokeStyle = '#c792ff';
+        ctx.lineWidth = 2;
+        for (const side of [-1, 1]) {
+          ctx.beginPath();
+          ctx.arc(side * 10, -16, 7, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      } else if (enemy.type === 'feint') {
+        ctx.fillStyle = colors.trim;
+        ctx.beginPath();
+        ctx.moveTo(dir > 0 ? w / 2 : -w / 2, -h - 5);
+        ctx.lineTo(dir > 0 ? w / 2 + 18 : -w / 2 - 18, -h + 7);
+        ctx.lineTo(dir > 0 ? w / 2 : -w / 2, -h + 14);
+        ctx.fill();
+        ctx.fillStyle = '#0d2928';
+        ctx.strokeStyle = colors.trim;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.26, -h - 18);
+        ctx.lineTo(0, -h - 25);
+        ctx.lineTo(w * 0.26, -h - 18);
+        ctx.stroke();
+      } else if (enemy.type === 'heavy') {
+        ctx.fillStyle = '#1b2433';
+        ctx.fillRect(-w / 2 - 10, -h - 7, 10, h - 10);
+        ctx.fillRect(w / 2, -h - 7, 10, h - 10);
+        ctx.strokeStyle = colors.trim;
+        ctx.strokeRect(-w / 2 - 10, -h - 7, 10, h - 10);
+        ctx.strokeRect(w / 2, -h - 7, 10, h - 10);
+        ctx.fillStyle = '#0d1520';
+        ctx.strokeStyle = colors.trim;
+        ctx.lineWidth = 2;
+        for (const side of [-1, 1]) {
+          this.#roundedRectPath(ctx, side * w * 0.42 - 8, -h - 13, 16, 25, 5);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = PALETTE.AMBER;
+          ctx.beginPath();
+          ctx.arc(side * w * 0.42, -h, 3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#0d1520';
+        }
+      } else if (enemy.type === 'visor') {
+        ctx.fillStyle = enemy.visorOpen ? 'rgba(37,99,235,0.12)' : 'rgba(147,197,253,0.72)';
+        ctx.strokeStyle = colors.trim;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(dir > 0 ? w / 2 : -w / 2, -h - 8);
+        ctx.lineTo(dir > 0 ? w / 2 + 10 : -w / 2 - 10, -h + 12);
+        ctx.lineTo(dir > 0 ? w / 2 : -w / 2, -h + 28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(147,197,253,0.24)';
+        ctx.fillRect(-w * 0.31, -h - 12, w * 0.62, 5);
+      } else if (enemy.type === 'phase') {
+        ctx.save();
+        ctx.globalAlpha = 0.42;
+        ctx.strokeStyle = colors.trim;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-w / 2 - 8, -h - 24, w + 16, h + 24);
+        ctx.restore();
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        ctx.strokeStyle = colors.trim;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-w / 2 - 14, -h - 29, w + 28, h + 34);
+        ctx.restore();
+      }
+
+      // Guard shield indicator
+      if (enemy.type === 'visor' && !enemy.visorOpen) {
+        ctx.fillStyle = 'rgba(147,197,253,0.72)';
+        ctx.fillRect(dir > 0 ? w / 2 - 2 : -w / 2 - 8, -h - 7, 10, h - 8);
+      }
+
+      // Multi-HP armor pips
       if (enemy.maxHp > 1 && enemy.hp > 0) {
         for (let i = 0; i < enemy.maxHp; i++) {
           ctx.fillStyle = i < enemy.hp ? PALETTE.AMBER : 'rgba(255,255,255,0.2)';
-          ctx.fillRect(-12 + i * 14, -26 - h, 10, 5);
+          ctx.fillRect(-12 + i * 14, -h - 40, 10, 5);
         }
       }
 

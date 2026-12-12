@@ -9,7 +9,6 @@ import {
   PLAYER_CONFIG,
   PLAYER_X,
   SECOND_CHANCE_RESTART_DELAY,
-  THEME_CONFIG,
   TOTAL_LEVELS,
 } from './constants.js';
 import { ProgressionStore } from './storage.js';
@@ -51,6 +50,7 @@ export class GameEngine {
     this.autoRestartTimer = 0;
     this.pendingLevelTimeBonus = null;
     this.secondChanceUsed = false;
+    this.exitReturnState = GAME_STATES.PLAYING;
 
     this.run = this.#createEmptyRun(1);
     this.listeners = new Set();
@@ -204,7 +204,34 @@ export class GameEngine {
   togglePause() {
     if (this.state === GAME_STATES.PLAYING) return this.pause();
     if (this.state === GAME_STATES.PAUSED) return this.resume();
+    if (this.state === GAME_STATES.EXIT_CONFIRM) return this.cancelExitPrompt();
     return false;
+  }
+
+  /**
+   * Opens in-game Exit confirmation without consuming a level pause.
+   */
+  openExitPrompt() {
+    if (this.state !== GAME_STATES.PLAYING && this.state !== GAME_STATES.PAUSED) {
+      return false;
+    }
+    this.exitReturnState = this.state;
+    this.setState(GAME_STATES.EXIT_CONFIRM);
+    return true;
+  }
+
+  cancelExitPrompt() {
+    if (this.state !== GAME_STATES.EXIT_CONFIRM) return false;
+    const target = this.exitReturnState === GAME_STATES.PAUSED ? GAME_STATES.PAUSED : GAME_STATES.PLAYING;
+    this.setState(target);
+    return true;
+  }
+
+  exitApp() {
+    this.autoRestartTimer = 0;
+    this.secondChanceUsed = false;
+    this.setState(GAME_STATES.EXITED);
+    return true;
   }
 
   restartLevel() {
@@ -472,8 +499,6 @@ export class GameEngine {
       progression,
       preferences: {
         ...progression.settings,
-        theme: 'cyber',
-        backgroundColor: THEME_CONFIG.cyber.bgTop,
         effectsEnabled: progression.audio.effectsEnabled,
       },
       secondChanceUsed: this.secondChanceUsed,
