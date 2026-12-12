@@ -73,13 +73,14 @@ async function bootstrap() {
         }
         if (snap.state === GAME_STATES.PLAYING) {
           const isResumingSameLevel =
-            previousState === GAME_STATES.PAUSED && previousLevel === snap.currentLevelNumber;
+            (previousState === GAME_STATES.PAUSED || previousState === GAME_STATES.EXIT_CONFIRM) &&
+            previousLevel === snap.currentLevelNumber;
           if (isResumingSameLevel) {
             void bgm.resume();
           } else {
             void bgm.playForLevel(snap.currentLevelNumber);
           }
-        } else if (snap.state === GAME_STATES.PAUSED) {
+        } else if (snap.state === GAME_STATES.PAUSED || snap.state === GAME_STATES.EXIT_CONFIRM) {
           void bgm.pause();
         } else {
           void bgm.stop(true);

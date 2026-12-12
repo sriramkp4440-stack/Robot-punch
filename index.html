@@ -49,6 +49,7 @@
         <button id="btn-bgm-mute" class="icon-btn" type="button" title="Mute/Unmute Music" aria-label="Toggle Background Music">🎵</button>
         <button id="btn-mute" class="icon-btn" type="button" title="Mute/Unmute Sound Effects" aria-label="Toggle Sound Effects">🔊</button>
         <button id="btn-pause" class="icon-btn" type="button" title="Pause (P / Esc)" aria-label="Pause Game">⏸</button>
+        <button id="btn-exit" class="icon-btn icon-btn-exit" type="button" title="Exit Game" aria-label="Exit Game">✕</button>
       </div>
     </header>
 
@@ -169,6 +170,19 @@
             <button id="btn-pause-restart" class="btn btn-secondary" type="button">RESTART LEVEL</button>
             <button id="btn-pause-levels" class="btn btn-ghost" type="button">LEVEL SELECT</button>
             <button id="btn-pause-menu" class="btn btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Exit Confirmation Overlay -->
+      <section id="screen-exit-confirm" class="overlay-screen" aria-label="Exit Confirmation">
+        <div class="panel modal-panel">
+          <div class="badge badge-danger">EXIT MATCH</div>
+          <h2>LEAVE ARENA?</h2>
+          <p id="exit-level-name" class="subtitle">Level 1 — Go back to the fight or exit to the front menu?</p>
+          <div class="menu-actions">
+            <button id="btn-exit-back" class="btn btn-primary" type="button">BACK TO GAME</button>
+            <button id="btn-exit-confirm" class="btn btn-danger" type="button">EXIT TO FRONT</button>
           </div>
         </div>
       </section>

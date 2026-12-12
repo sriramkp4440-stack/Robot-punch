@@ -30,6 +30,7 @@ export class UIManager {
       [GAME_STATES.LEVEL_SELECT]: document.getElementById('screen-levels'),
       [GAME_STATES.PLAYING]: null,
       [GAME_STATES.PAUSED]: document.getElementById('screen-pause'),
+      [GAME_STATES.EXIT_CONFIRM]: document.getElementById('screen-exit-confirm'),
       [GAME_STATES.LEVEL_COMPLETE]: document.getElementById('screen-complete'),
       [GAME_STATES.GAME_OVER]: document.getElementById('screen-gameover'),
       [GAME_STATES.VICTORY]: document.getElementById('screen-victory'),
@@ -120,6 +121,9 @@ export class UIManager {
     click('btn-levels-back', () => this.engine.openMenu());
 
     click('btn-pause', () => this.engine.togglePause());
+    click('btn-exit', () => this.engine.openExitPrompt());
+    click('btn-exit-back', () => this.engine.cancelExitPrompt());
+    click('btn-exit-confirm', () => this.engine.openMenu());
     click('btn-resume', () => this.engine.resume());
     click('btn-pause-restart', () => this.engine.restartLevel());
     click('btn-pause-levels', () => this.engine.openLevelSelect());
@@ -174,7 +178,10 @@ export class UIManager {
     Object.values(this.screens).forEach((el) => el?.classList.remove('active'));
     this.screens[snap.state]?.classList.add('active');
 
-    const inArena = snap.state === GAME_STATES.PLAYING || snap.state === GAME_STATES.PAUSED;
+    const inArena =
+      snap.state === GAME_STATES.PLAYING ||
+      snap.state === GAME_STATES.PAUSED ||
+      snap.state === GAME_STATES.EXIT_CONFIRM;
     this.hudEl?.classList.toggle('hidden', !inArena);
     this.touchEl?.classList.toggle('hidden', snap.state !== GAME_STATES.PLAYING);
 
@@ -204,6 +211,11 @@ export class UIManager {
       const pauseLimit = document.getElementById('pause-limit');
       if (pauseLimit) {
         pauseLimit.textContent = `Pauses remaining: ${MAX_PAUSES_PER_LEVEL - snap.run.pauseCount} / ${MAX_PAUSES_PER_LEVEL}`;
+      }
+    } else if (snap.state === GAME_STATES.EXIT_CONFIRM) {
+      const exitName = document.getElementById('exit-level-name');
+      if (exitName) {
+        exitName.textContent = `Level ${snap.currentLevelNumber} (${snap.levelTitle}) — Go back to the fight or exit to the front menu?`;
       }
     } else if (snap.state === GAME_STATES.LEVEL_COMPLETE) {
       this.#renderCompleteStats(snap);

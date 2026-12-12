@@ -62,6 +62,7 @@ export class SessionManager {
       this.#hasPreservableProgress() ||
       this.engine.state === GAME_STATES.PLAYING ||
       this.engine.state === GAME_STATES.PAUSED ||
+      this.engine.state === GAME_STATES.EXIT_CONFIRM ||
       this.engine.state === GAME_STATES.LEVEL_SELECT ||
       this.engine.state === GAME_STATES.LEVEL_COMPLETE;
 
@@ -88,6 +89,7 @@ export class SessionManager {
       this.#hasPreservableProgress() ||
       this.engine.state === GAME_STATES.PLAYING ||
       this.engine.state === GAME_STATES.PAUSED ||
+      this.engine.state === GAME_STATES.EXIT_CONFIRM ||
       this.engine.state === GAME_STATES.LEVEL_SELECT ||
       this.engine.state === GAME_STATES.LEVEL_COMPLETE;
 

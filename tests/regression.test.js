@@ -192,6 +192,32 @@ test('Returning to Main Menu within active session preserves unlocked progressio
   assert.equal(store.getSnapshot().settings.avatar, 'chibi');
 });
 
+test('In-game Exit prompt freezes gameplay without consuming a pause and allows Back or Exit to Front', () => {
+  const store = new ProgressionStore(createMemoryStorage());
+  const engine = new GameEngine({ store });
+
+  assert.equal(engine.startLevel(1), true);
+  engine.update(0.5);
+  const timeBeforeExitPrompt = engine.run.timeRemaining;
+
+  // Opening exit prompt freezes timer without consuming a pause
+  assert.equal(engine.openExitPrompt(), true);
+  assert.equal(engine.state, GAME_STATES.EXIT_CONFIRM);
+  assert.equal(engine.run.pauseCount, 0);
+  engine.update(2.0);
+  assert.equal(engine.run.timeRemaining, timeBeforeExitPrompt);
+
+  // Back to game resumes playing
+  assert.equal(engine.cancelExitPrompt(), true);
+  assert.equal(engine.state, GAME_STATES.PLAYING);
+  assert.equal(engine.run.pauseCount, 0);
+
+  // Opening exit prompt again and confirming Exit returns to Main Menu (front)
+  assert.equal(engine.openExitPrompt(), true);
+  engine.openMenu();
+  assert.equal(engine.state, GAME_STATES.MENU);
+});
+
 test('Core constants sanity: player center and strike zone geometry are non-overlapping', () => {
   assert.ok(PLAYER_X > STRIKE_ZONE.GOOD_MAX);
   assert.ok(STRIKE_ZONE.MIN_DIST < STRIKE_ZONE.GOOD_MIN);
