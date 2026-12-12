@@ -4,6 +4,7 @@ export const BGM_SLOT_IDS = Object.freeze(['bgm1', 'bgm2', 'bgm3']);
 
 export const SUPPORTED_AUDIO_FORMATS = Object.freeze([
   { ext: 'mp3', mime: 'audio/mpeg' },
+  { ext: 'mpeg', mime: 'audio/mpeg' },
   { ext: 'ogg', mime: 'audio/ogg' },
   { ext: 'wav', mime: 'audio/wav' },
 ]);
@@ -13,18 +14,27 @@ export const BGM_TRACKS = Object.freeze({
     id: 'bgm1',
     label: 'BGM 1',
     basePath: './assets/audio/bgm1',
+    configuredSources: Object.freeze([
+      { url: './assets/audio/11%20bgm.mpeg', mime: 'audio/mpeg', label: '11 bgm.mpeg' },
+    ]),
     levels: Object.freeze([1, 4, 7, 10, 13]),
   }),
   bgm2: Object.freeze({
     id: 'bgm2',
     label: 'BGM 2',
     basePath: './assets/audio/bgm2',
+    configuredSources: Object.freeze([
+      { url: './assets/audio/Animal%20bgm.mpeg', mime: 'audio/mpeg', label: 'Animal bgm.mpeg' },
+    ]),
     levels: Object.freeze([2, 5, 8, 11, 14]),
   }),
   bgm3: Object.freeze({
     id: 'bgm3',
     label: 'BGM 3',
     basePath: './assets/audio/bgm3',
+    configuredSources: Object.freeze([
+      { url: './assets/audio/Marco%20bgm.mpeg', mime: 'audio/mpeg', label: 'Marco bgm.mpeg' },
+    ]),
     levels: Object.freeze([3, 6, 9, 12, 15]),
   }),
 });

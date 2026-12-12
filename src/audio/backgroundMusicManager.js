@@ -127,7 +127,11 @@ export class BackgroundMusicManager {
       return { loaded: true, label: this.customTracks[slotId].name, source: 'custom' };
     }
     if (this.localAssetCache[slotId]) {
-      return { loaded: true, label: this.localAssetCache[slotId].split('/').pop(), source: 'asset' };
+      return {
+        loaded: true,
+        label: decodeURIComponent(this.localAssetCache[slotId].split('/').pop()),
+        source: 'asset',
+      };
     }
     return { loaded: false, label: 'No file selected', source: 'none' };
   }
@@ -193,19 +197,23 @@ export class BackgroundMusicManager {
     const cfg = getTrackConfig(trackId);
     if (!cfg) return null;
 
-    // Probe browser-supported formats in assets/audio/bgm{1,2,3}.{mp3,ogg,wav}
+    // Probe browser-supported configured files first, then assets/audio/bgm{1,2,3}.{mp3,mpeg,ogg,wav}
     if (typeof fetch !== 'function') {
       return null;
     }
 
     const probe = this.createAudio();
-    const candidates = SUPPORTED_AUDIO_FORMATS.filter(({ mime }) => {
+    const canPlay = (mime) => {
       if (!probe || typeof probe.canPlayType !== 'function') return true;
       return probe.canPlayType(mime) !== '';
-    });
+    };
 
-    for (const { ext } of candidates) {
-      const candidateUrl = `${cfg.basePath}.${ext}`;
+    const candidates = [
+      ...(cfg.configuredSources || []).filter(({ mime }) => canPlay(mime)).map(({ url }) => url),
+      ...SUPPORTED_AUDIO_FORMATS.filter(({ mime }) => canPlay(mime)).map(({ ext }) => `${cfg.basePath}.${ext}`),
+    ];
+
+    for (const candidateUrl of candidates) {
       try {
         const res = await fetch(candidateUrl, { method: 'HEAD' });
         if (res.ok) {

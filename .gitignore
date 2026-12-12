@@ -32,4 +32,6 @@ assets/audio/*.wav
 assets/audio/*.ogg
 assets/audio/*.m4a
 assets/audio/*.aac
+assets/audio/*.mpeg
+assets/audio/*.mpg
 
