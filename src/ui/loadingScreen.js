@@ -1,6 +1,7 @@
 /**
  * Controls the startup loading screen overlay, driving progress from real
- * initialization and asset-loading tasks before revealing the Main Menu.
+ * initialization and asset-loading tasks with smooth visual pacing before
+ * revealing the Main Menu.
  */
 export class LoadingScreenController {
   constructor({
@@ -8,13 +9,15 @@ export class LoadingScreenController {
     barFillEl = null,
     percentEl = null,
     statusEl = null,
-    completionDelayMs = 240,
-    fadeOutMs = 320,
+    minDurationMs = 2800,
+    completionDelayMs = 450,
+    fadeOutMs = 450,
   } = {}) {
     this.screenEl = screenEl;
     this.barFillEl = barFillEl;
     this.percentEl = percentEl;
     this.statusEl = statusEl;
+    this.minDurationMs = minDurationMs;
     this.completionDelayMs = completionDelayMs;
     this.fadeOutMs = fadeOutMs;
     this.finished = false;
@@ -37,6 +40,27 @@ export class LoadingScreenController {
     }
   }
 
+  async #animateStep(fromPercent, toPercent, statusText, durationMs) {
+    if (durationMs <= 16) {
+      this.setProgress(toPercent, statusText);
+      return;
+    }
+    const start = Date.now();
+    const steps = Math.max(4, Math.min(20, Math.floor(durationMs / 40)));
+    const interval = Math.max(16, Math.floor(durationMs / steps));
+
+    for (let s = 1; s <= steps; s++) {
+      await new Promise((r) => setTimeout(r, interval));
+      const elapsed = Date.now() - start;
+      const t = Math.min(1, elapsed / durationMs);
+      const eased = 1 - Math.pow(1 - t, 2);
+      const val = fromPercent + (toPercent - fromPercent) * eased;
+      this.setProgress(val, statusText);
+      if (t >= 1) break;
+    }
+    this.setProgress(toPercent, statusText);
+  }
+
   async run(tasks = []) {
     if (this.finished) return;
 
@@ -44,16 +68,19 @@ export class LoadingScreenController {
 
     const total = tasks.length;
     if (total === 0) {
-      this.setProgress(100, 'SYSTEM READY');
+      await this.#animateStep(0, 100, 'SYSTEM READY', this.minDurationMs);
       await this.finish();
       return;
     }
 
+    const startTime = Date.now();
+    let currentPercent = 0;
+
     for (let i = 0; i < total; i++) {
       const task = tasks[i];
-      if (task?.label) {
-        this.setProgress((i / total) * 100, task.label);
-      }
+      const stepLabel = task?.label || 'LOADING...';
+      this.setProgress(currentPercent, stepLabel);
+
       try {
         if (typeof task?.run === 'function') {
           await task.run();
@@ -61,9 +88,14 @@ export class LoadingScreenController {
       } catch {
         // Non-fatal asset/warmup failure must not block game startup
       }
-      const nextPercent = ((i + 1) / total) * 100;
-      const nextLabel = i + 1 === total ? 'SYSTEM READY' : task?.label;
-      this.setProgress(nextPercent, nextLabel);
+
+      const targetPercent = ((i + 1) / total) * 100;
+      const targetElapsedMs = (this.minDurationMs * (i + 1)) / total;
+      const remainingMs = Math.max(0, targetElapsedMs - (Date.now() - startTime));
+      const endLabel = i + 1 === total ? 'SYSTEM READY' : stepLabel;
+
+      await this.#animateStep(currentPercent, targetPercent, endLabel, remainingMs);
+      currentPercent = targetPercent;
     }
 
     await this.finish();

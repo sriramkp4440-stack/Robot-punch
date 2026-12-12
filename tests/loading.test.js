@@ -33,6 +33,7 @@ test('LoadingScreenController tracks real task progress from 0% to 100% and hide
     barFillEl,
     percentEl,
     statusEl,
+    minDurationMs: 0,
     completionDelayMs: 0,
     fadeOutMs: 0,
   });
@@ -86,6 +87,7 @@ test('LoadingScreenController recovers gracefully when a non-fatal asset task re
     barFillEl,
     percentEl,
     statusEl,
+    minDurationMs: 0,
     completionDelayMs: 0,
     fadeOutMs: 0,
   });
@@ -102,6 +104,33 @@ test('LoadingScreenController recovers gracefully when a non-fatal asset task re
 
   assert.equal(percentEl.textContent, '100%');
   assert.equal(screenEl.classList.contains('active'), false);
+});
+
+test('LoadingScreenController paces fast loads smoothly across minDurationMs', async () => {
+  const screenEl = createMockElement();
+  const barFillEl = createMockElement();
+  const percentEl = createMockElement();
+  const statusEl = createMockElement();
+
+  const controller = new LoadingScreenController({
+    screenEl,
+    barFillEl,
+    percentEl,
+    statusEl,
+    minDurationMs: 180,
+    completionDelayMs: 0,
+    fadeOutMs: 0,
+  });
+
+  const t0 = Date.now();
+  await controller.run([
+    { label: 'A', run: async () => {} },
+    { label: 'B', run: async () => {} },
+  ]);
+  const elapsed = Date.now() - t0;
+
+  assert.ok(elapsed >= 150, `Expected paced duration >= 150ms, got ${elapsed}ms`);
+  assert.equal(percentEl.textContent, '100%');
 });
 
 test('index.html includes loading screen elements and animated robot illustration', () => {
