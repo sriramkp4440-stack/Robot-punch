@@ -5,13 +5,15 @@ import { GameEngine } from './core/gameEngine.js';
 import { InputManager } from './core/inputManager.js';
 import { SessionManager } from './core/sessionManager.js';
 import { ProgressionStore } from './core/storage.js';
+import { LEVELS } from './levels/levelConfigs.js';
+import { LoadingScreenController } from './ui/loadingScreen.js';
 import { ArenaRenderer } from './ui/renderer.js';
 import { UIManager } from './ui/uiManager.js';
 
 /**
  * Application bootstrapper for ROBOT PUNCH (Arcade G0110 Core).
  */
-function bootstrap() {
+async function bootstrap() {
   const canvas = document.getElementById('game-canvas');
   const renderer = canvas ? new ArenaRenderer(canvas) : null;
   const store = new ProgressionStore();
@@ -25,7 +27,12 @@ function bootstrap() {
   const session = new SessionManager({ engine, store });
   ui = new UIManager({ engine, store, audio, bgm });
 
-  void bgm.initStoredTracks();
+  const loadingScreen = new LoadingScreenController({
+    screenEl: document.getElementById('screen-loading'),
+    barFillEl: document.getElementById('loading-bar-fill'),
+    percentEl: document.getElementById('loading-percent'),
+    statusEl: document.getElementById('loading-status'),
+  });
 
   // Unlock both SFX AudioContext and HTML5 BGM playback cleanly on first user interaction
   const unlockAudio = () => {
@@ -111,8 +118,14 @@ function bootstrap() {
     }
   });
 
-  const onBackground = () => session.markBackground();
-  const onForeground = () => session.handleForeground();
+  const onBackground = () => {
+    if (!loadingScreen.finished) return;
+    session.markBackground();
+  };
+  const onForeground = () => {
+    if (!loadingScreen.finished) return;
+    session.handleForeground();
+  };
 
   window.addEventListener('blur', onBackground);
   window.addEventListener('pagehide', onBackground);
@@ -139,15 +152,51 @@ function bootstrap() {
     requestAnimationFrame(frame);
   }
 
-  ui.onStateChange(engine.getSnapshot());
-  session.restoreOnLaunch();
+  // Run real initialization & asset loading while displaying the loading screen
+  await loadingScreen.run([
+    {
+      label: 'INITIALIZING GAME ENGINE...',
+      run: () => {
+        if (LEVELS.length !== 15) {
+          throw new Error('Unexpected level configuration count');
+        }
+        ui.onStateChange(engine.getSnapshot());
+      },
+    },
+    {
+      label: 'LOADING BGM TRACK 1...',
+      run: () => bgm.preloadSlot('bgm1'),
+    },
+    {
+      label: 'LOADING BGM TRACK 2...',
+      run: () => bgm.preloadSlot('bgm2'),
+    },
+    {
+      label: 'LOADING BGM TRACK 3...',
+      run: () => bgm.preloadSlot('bgm3'),
+    },
+    {
+      label: 'GETTING READY...',
+      run: async () => {
+        if (document.fonts?.ready) {
+          await document.fonts.ready;
+        }
+        renderer?.render(engine.getSnapshot(), 0);
+        session.restoreOnLaunch();
+      },
+    },
+  ]);
+
+  lastTs = performance.now();
   requestAnimationFrame(frame);
 }
 
 if (typeof document !== 'undefined') {
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bootstrap, { once: true });
+    document.addEventListener('DOMContentLoaded', () => {
+      void bootstrap();
+    }, { once: true });
   } else {
-    bootstrap();
+    void bootstrap();
   }
 }

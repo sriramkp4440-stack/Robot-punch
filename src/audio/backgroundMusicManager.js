@@ -78,6 +78,42 @@ export class BackgroundMusicManager {
     this.#notifyStatus();
   }
 
+  /**
+   * Resolves and preloads metadata for a single BGM slot without starting playback.
+   */
+  async preloadSlot(slotId, timeoutMs = 1500) {
+    if (!BGM_SLOT_IDS.includes(slotId)) return false;
+
+    const saved = await loadAllCustomBgmFiles();
+    const entry = saved[slotId];
+    if (entry?.blob && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      const url = URL.createObjectURL(entry.blob);
+      this.setCustomTrackSource(slotId, url, entry.name || slotId, true);
+    }
+
+    const url = await this.#resolveTrackUrl(slotId);
+    this.#notifyStatus();
+    if (!url) return false;
+
+    const probe = this.createAudio();
+    if (!probe || typeof probe.addEventListener !== 'function') return true;
+
+    return await new Promise((resolve) => {
+      let settled = false;
+      const done = (ok) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(ok);
+      };
+      const timer = setTimeout(() => done(true), timeoutMs);
+      probe.preload = 'metadata';
+      probe.addEventListener('loadedmetadata', () => done(true), { once: true });
+      probe.addEventListener('error', () => done(false), { once: true });
+      probe.src = url;
+    });
+  }
+
   async setUserTrackFile(slotId, file) {
     if (!BGM_SLOT_IDS.includes(slotId) || !file) return false;
     if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
