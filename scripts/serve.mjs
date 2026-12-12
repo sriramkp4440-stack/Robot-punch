@@ -41,6 +41,10 @@ const server = http.createServer((req, res) => {
     'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
     'Cache-Control': 'no-store',
   });
+  if (req.method === 'HEAD') {
+    res.end();
+    return;
+  }
   fs.createReadStream(fullPath).pipe(res);
 });
 

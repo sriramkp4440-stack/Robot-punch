@@ -71,6 +71,8 @@ export class BackgroundMusicManager {
       if (entry?.blob && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
         const url = URL.createObjectURL(entry.blob);
         this.setCustomTrackSource(slotId, url, entry.name || slotId, true);
+      } else {
+        await this.#resolveTrackUrl(slotId);
       }
     }
     this.#notifyStatus();
