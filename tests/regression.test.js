@@ -173,6 +173,30 @@ test('Pause allowance is three per level and a failed timeout gets one retry bef
   assert.equal(store.isLevelUnlocked(5), false);
 });
 
+test('Exiting the game to Main Menu resets progression to Level 1 while preserving preferences', () => {
+  const store = new ProgressionStore(createMemoryStorage());
+  store.setGameSettings({ theme: 'forest', backgroundColor: '#071711', avatar: 'chibi' });
+  const engine = new GameEngine({ store });
+
+  assert.equal(engine.startLevel(1), true);
+  engine.run.elapsedTime = 20;
+  assert.equal(engine.completeCurrentLevel(), true);
+  assert.equal(store.isLevelUnlocked(2), true);
+  assert.equal(engine.startLevel(2), true);
+
+  engine.openMenu();
+  assert.equal(engine.state, GAME_STATES.MENU);
+  assert.equal(engine.currentLevelNumber, 1);
+  assert.equal(store.isLevelUnlocked(1), true);
+  assert.equal(store.isLevelUnlocked(2), false);
+  assert.equal(store.isLevelCompleted(1), false);
+  assert.deepEqual(store.getSnapshot().settings, {
+    theme: 'forest',
+    backgroundColor: '#071711',
+    avatar: 'chibi',
+  });
+});
+
 test('Core constants sanity: player center and strike zone geometry are non-overlapping', () => {
   assert.ok(PLAYER_X > STRIKE_ZONE.GOOD_MAX);
   assert.ok(STRIKE_ZONE.MIN_DIST < STRIKE_ZONE.GOOD_MIN);
@@ -186,6 +210,9 @@ test('All DOM IDs referenced by main.js and uiManager.js exist in index.html', (
   const ids = new Set();
 
   assert.equal(html.includes('id="btn-continue"'), false);
+  assert.equal(html.includes('id="btn-levels"'), false);
+  assert.equal(html.includes('id="screen-levels"'), false);
+  assert.equal(html.includes('id="level-grid"'), false);
 
   for (const rel of files) {
     const src = fs.readFileSync(new URL(rel, import.meta.url), 'utf8');

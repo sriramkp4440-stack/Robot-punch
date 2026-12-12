@@ -14,6 +14,8 @@ function bootstrap() {
   const canvas = document.getElementById('game-canvas');
   const renderer = canvas ? new ArenaRenderer(canvas) : null;
   const store = new ProgressionStore();
+  // Always start fresh from Level 1 when launching/reopening the game while preserving preferences
+  store.resetAllProgress();
   const audio = new AudioManager({ store });
   let ui = null;
   const bgm = new BackgroundMusicManager({

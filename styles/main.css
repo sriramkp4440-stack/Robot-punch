@@ -3,6 +3,7 @@
   --bg-panel: rgba(15, 23, 30, 0.96);
   --theme-accent: #71e5d2;
   --theme-bg-top: #101a20;
+  --theme-bg-bottom: #18262b;
   --theme-panel-border: rgba(113, 229, 210, 0.26);
   --accent-wash: color-mix(in srgb, var(--theme-accent) 7%, transparent);
   --accent-soft: color-mix(in srgb, var(--theme-accent) 12%, transparent);
@@ -42,7 +43,7 @@ html, body {
   width: 100%;
   height: 100%;
   height: 100dvh;
-  background: radial-gradient(circle at 50% 0%, var(--theme-bg-top) 0%, var(--bg-deep) 72%);
+  background: radial-gradient(circle at 50% 0%, var(--theme-bg-top) 0%, var(--theme-bg-bottom) 46%, var(--bg-deep) 88%);
   color: var(--text-main);
   font-family: var(--font-ui);
   overflow: hidden;

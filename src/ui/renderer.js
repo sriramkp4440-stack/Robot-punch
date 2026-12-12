@@ -50,22 +50,23 @@ export class ArenaRenderer {
       ctx.translate(snapshot.shakeOffset.x, snapshot.shakeOffset.y);
     }
 
-    this.#drawArenaBackground(ctx, snapshot);
-    this.#drawStrikeZones(ctx, snapshot.player);
+    const theme = THEME_CONFIG[snapshot.preferences?.theme] || THEME_CONFIG.cyber;
+
+    this.#drawArenaBackground(ctx, snapshot, theme);
+    this.#drawStrikeZones(ctx, snapshot.player, theme);
     this.#drawHazards(ctx, snapshot.hazards || []);
     this.#drawEnemies(ctx, snapshot.enemies || []);
     this.#drawBoss(ctx, snapshot.boss || null);
     this.#drawPlayer(ctx, snapshot.player, snapshot.preferences);
     this.#drawParticles(ctx, snapshot.particles || [], snapshot.rings || []);
     this.#drawFloatingTexts(ctx, snapshot.floatingTexts || []);
-    this.#drawLevelIntroBanner(ctx, snapshot);
+    this.#drawLevelIntroBanner(ctx, snapshot, theme);
     this.#drawTutorialCue(ctx, snapshot);
 
     ctx.restore();
   }
 
-  #drawArenaBackground(ctx, snapshot) {
-    const theme = THEME_CONFIG[snapshot.preferences?.theme] || THEME_CONFIG.cyber;
+  #drawArenaBackground(ctx, snapshot, theme) {
     const backgroundTop = snapshot.preferences?.backgroundColor || theme.bgTop;
     const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
     grad.addColorStop(0, backgroundTop);
@@ -74,11 +75,14 @@ export class ArenaRenderer {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-    // Subtle cyber-dojo vertical light columns
-    ctx.fillStyle = 'rgba(113, 229, 210, 0.035)';
+    // Subtle cyber-dojo vertical light columns tinted by active theme
+    ctx.save();
+    ctx.globalAlpha = 0.05;
+    ctx.fillStyle = theme.accent;
     for (let x = 80; x < CANVAS_WIDTH; x += 160) {
       ctx.fillRect(x, 0, 2, ARENA_FLOOR_Y);
     }
+    ctx.restore();
 
     // Horizon & perspective grid floor
     ctx.fillStyle = theme.bgBottom;
@@ -121,7 +125,7 @@ export class ArenaRenderer {
     }
   }
 
-  #drawStrikeZones(ctx, player) {
+  #drawStrikeZones(ctx, player, theme = THEME_CONFIG.cyber) {
     const drawSide = (dir) => {
       const goodOuter = PLAYER_X + dir * STRIKE_ZONE.GOOD_MAX;
       const goodInner = PLAYER_X + dir * STRIKE_ZONE.GOOD_MIN;
@@ -139,17 +143,23 @@ export class ArenaRenderer {
         ((dir === -1 && player.facing === LANES.LEFT) ||
           (dir === 1 && player.facing === LANES.RIGHT));
 
-      // GOOD zone bracket
-      ctx.fillStyle = isActiveSide ? 'rgba(113, 229, 210, 0.18)' : 'rgba(113, 229, 210, 0.08)';
+      // GOOD zone bracket tinted by active theme accent
+      ctx.save();
+      ctx.globalAlpha = isActiveSide ? 0.2 : 0.08;
+      ctx.fillStyle = theme.accent;
       ctx.fillRect(goodLeft, ARENA_FLOOR_Y - 102, goodW, 98);
+      ctx.restore();
 
       // PERFECT core zone
       ctx.fillStyle = isActiveSide ? 'rgba(139, 214, 173, 0.28)' : 'rgba(243, 199, 122, 0.12)';
       ctx.fillRect(perfLeft, ARENA_FLOOR_Y - 102, perfW, 98);
 
-      ctx.strokeStyle = isActiveSide ? PALETTE.CYAN : 'rgba(113, 229, 210, 0.42)';
+      ctx.save();
+      ctx.globalAlpha = isActiveSide ? 1 : 0.45;
+      ctx.strokeStyle = theme.accent;
       ctx.lineWidth = 2;
       ctx.strokeRect(goodLeft, ARENA_FLOOR_Y - 102, goodW, 98);
+      ctx.restore();
 
       ctx.strokeStyle = PALETTE.AMBER;
       ctx.lineWidth = 1.5;
@@ -516,16 +526,16 @@ export class ArenaRenderer {
     }
   }
 
-  #drawLevelIntroBanner(ctx, snapshot) {
+  #drawLevelIntroBanner(ctx, snapshot, theme = THEME_CONFIG.cyber) {
     const t = snapshot.levelIntroTimer || 0;
     if (t <= 0 || !snapshot.levelConfig) return;
 
     const alpha = Math.min(1, t * 1.4);
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.fillStyle = 'rgba(10, 17, 21, 0.88)';
+    ctx.fillStyle = theme.bgTop;
     ctx.fillRect(PLAYER_X - 240, 128, 480, 74);
-    ctx.strokeStyle = PALETTE.CYAN;
+    ctx.strokeStyle = theme.accent;
     ctx.lineWidth = 2;
     ctx.strokeRect(PLAYER_X - 240, 128, 480, 74);
 

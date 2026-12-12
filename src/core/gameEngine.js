@@ -103,6 +103,9 @@ export class GameEngine {
   openMenu() {
     this.autoRestartTimer = 0;
     this.secondChanceUsed = false;
+    this.pendingLevelTimeBonus = null;
+    this.currentLevelNumber = 1;
+    this.store.resetAllProgress();
     this.setState(GAME_STATES.MENU);
   }
 

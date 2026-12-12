@@ -1,5 +1,5 @@
 import { GAME_STATES, MAX_PAUSES_PER_LEVEL, TOTAL_LEVELS, THEME_CONFIG } from '../core/constants.js';
-import { OBJECTIVE_TYPES, getLevelConfig } from '../levels/levelConfigs.js';
+import { OBJECTIVE_TYPES } from '../levels/levelConfigs.js';
 
 /**
  * Manages DOM screens, real-time HUD updates, Level Select cards,
@@ -27,7 +27,6 @@ export class UIManager {
 
     this.screens = {
       [GAME_STATES.MENU]: document.getElementById('screen-menu'),
-      [GAME_STATES.LEVEL_SELECT]: document.getElementById('screen-levels'),
       [GAME_STATES.PLAYING]: null,
       [GAME_STATES.PAUSED]: document.getElementById('screen-pause'),
       [GAME_STATES.LEVEL_COMPLETE]: document.getElementById('screen-complete'),
@@ -52,7 +51,12 @@ export class UIManager {
     const bgmVolumeInput = document.getElementById('pref-bgm-volume');
 
     themeInput?.addEventListener('change', () => {
-      this.store.setGameSettings({ theme: themeInput.value });
+      const nextTheme = themeInput.value;
+      const colors = THEME_CONFIG[nextTheme] || THEME_CONFIG.cyber;
+      this.store.setGameSettings({ theme: nextTheme, backgroundColor: colors.bgTop });
+      if (backgroundInput) {
+        backgroundInput.value = colors.bgTop;
+      }
       this.#applyAppearance();
     });
     backgroundInput?.addEventListener('input', () => {
@@ -126,6 +130,9 @@ export class UIManager {
     const colors = THEME_CONFIG[theme] || THEME_CONFIG.cyber;
     document.documentElement.style.setProperty('--theme-accent', colors.accent);
     document.documentElement.style.setProperty('--theme-bg-top', backgroundColor);
+    document.documentElement.style.setProperty('--theme-bg-bottom', colors.bgBottom);
+    document.documentElement.style.setProperty('--bg-deep', colors.bgTop);
+    document.documentElement.style.setProperty('--bg-panel', `${colors.bgBottom}f2`);
     document.documentElement.style.setProperty('--theme-panel-border', `${colors.accent}59`);
   }
 
@@ -140,13 +147,10 @@ export class UIManager {
     click('btn-start', () => {
       this.engine.startLevel(1);
     });
-    click('btn-levels', () => this.engine.openLevelSelect());
-    click('btn-levels-back', () => this.engine.openMenu());
 
     click('btn-pause', () => this.engine.togglePause());
     click('btn-resume', () => this.engine.resume());
     click('btn-pause-restart', () => this.engine.restartLevel());
-    click('btn-pause-levels', () => this.engine.openLevelSelect());
     click('btn-pause-menu', () => this.engine.openMenu());
 
     click('btn-next-level', () => {
@@ -154,13 +158,15 @@ export class UIManager {
       this.engine.startLevel(next);
     });
     click('btn-complete-replay', () => this.engine.restartLevel());
-    click('btn-complete-levels', () => this.engine.openLevelSelect());
+    click('btn-complete-menu', () => this.engine.openMenu());
 
     click('btn-retry', () => this.engine.restartLevel());
-    click('btn-gameover-levels', () => this.engine.openLevelSelect());
     click('btn-gameover-menu', () => this.engine.openMenu());
 
-    click('btn-victory-levels', () => this.engine.openLevelSelect());
+    click('btn-victory-replay', () => {
+      this.store.resetAllProgress();
+      this.engine.startLevel(1);
+    });
     click('btn-victory-menu', () => this.engine.openMenu());
 
     document.getElementById('btn-mute')?.addEventListener('click', () => {
@@ -223,9 +229,7 @@ export class UIManager {
       startBtn.textContent = 'START GAME (LEVEL 1)';
     }
 
-    if (snap.state === GAME_STATES.LEVEL_SELECT) {
-      this.#renderLevelGrid();
-    } else if (snap.state === GAME_STATES.PAUSED) {
+    if (snap.state === GAME_STATES.PAUSED) {
       const pauseName = document.getElementById('pause-level-name');
       if (pauseName) {
         pauseName.textContent = `Level ${snap.currentLevelNumber}: ${snap.levelTitle}`;
@@ -322,36 +326,6 @@ export class UIManager {
         pip.className = `hp-pip ${i < run.hp ? '' : 'lost'}`;
         this.hpBarsEl.appendChild(pip);
       }
-    }
-  }
-
-  #renderLevelGrid() {
-    const grid = document.getElementById('level-grid');
-    if (!grid) return;
-    grid.innerHTML = '';
-
-    for (let i = 1; i <= TOTAL_LEVELS; i++) {
-      const unlocked = this.store.isLevelUnlocked(i);
-      const completed = this.store.isLevelCompleted(i);
-      const cfg = getLevelConfig(i);
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `level-card ${unlocked ? '' : 'locked'} ${completed ? 'completed' : ''}`;
-      btn.disabled = !unlocked;
-      btn.title = unlocked ? cfg.description : `Complete Level ${i - 1} to unlock`;
-      btn.innerHTML = `
-        <span class="level-card-num">LVL ${String(i).padStart(2, '0')}</span>
-        <span class="level-card-name">${cfg?.shortName || `ARENA ${i}`}</span>
-        <span class="level-card-status">${completed ? `★ ${this.store.getBestScore(i)}` : unlocked ? 'READY' : 'LOCKED'}</span>
-      `;
-      if (unlocked) {
-        btn.addEventListener('click', () => {
-          this.audio?.playUiClick();
-          this.engine.startLevel(i);
-        });
-      }
-      grid.appendChild(btn);
     }
   }
 
