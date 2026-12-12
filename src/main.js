@@ -1,8 +1,9 @@
 import { AudioManager } from './audio/audioManager.js';
 import { BackgroundMusicManager } from './audio/backgroundMusicManager.js';
-import { GAME_STATES, LANES, PHONE_INTERRUPTION_RESTART_MS } from './core/constants.js';
+import { GAME_STATES, LANES } from './core/constants.js';
 import { GameEngine } from './core/gameEngine.js';
 import { InputManager } from './core/inputManager.js';
+import { SessionManager } from './core/sessionManager.js';
 import { ProgressionStore } from './core/storage.js';
 import { ArenaRenderer } from './ui/renderer.js';
 import { UIManager } from './ui/uiManager.js';
@@ -14,8 +15,6 @@ function bootstrap() {
   const canvas = document.getElementById('game-canvas');
   const renderer = canvas ? new ArenaRenderer(canvas) : null;
   const store = new ProgressionStore();
-  // Always start fresh from Level 1 when launching/reopening the game while preserving preferences
-  store.resetAllProgress();
   const audio = new AudioManager({ store });
   let ui = null;
   const bgm = new BackgroundMusicManager({
@@ -23,6 +22,7 @@ function bootstrap() {
     onStatusChange: () => ui?.syncBgmStatus(),
   });
   const engine = new GameEngine({ store });
+  const session = new SessionManager({ engine, store });
   ui = new UIManager({ engine, store, audio, bgm });
 
   void bgm.initStoredTracks();
@@ -57,6 +57,13 @@ function bootstrap() {
     switch (eventType) {
       case 'stateChange': {
         ui.onStateChange(snap);
+        if (
+          snap.state === GAME_STATES.PLAYING ||
+          snap.state === GAME_STATES.LEVEL_COMPLETE ||
+          snap.state === GAME_STATES.LEVEL_SELECT
+        ) {
+          session.markActive();
+        }
         if (snap.state === GAME_STATES.PLAYING) {
           const isResumingSameLevel =
             previousState === GAME_STATES.PAUSED && previousLevel === snap.currentLevelNumber;
@@ -104,47 +111,19 @@ function bootstrap() {
     }
   });
 
-  let interruptionTimer = null;
-  let interruptionStartedAt = 0;
-  let pausedForInterruption = false;
-  const handleInterruption = () => {
-    if (interruptionStartedAt || engine.state !== GAME_STATES.PLAYING) return;
-    interruptionStartedAt = Date.now();
-    pausedForInterruption = engine.pause();
-    interruptionTimer = window.setTimeout(() => {
-      if (engine.state === GAME_STATES.PLAYING || engine.state === GAME_STATES.PAUSED) {
-        engine.restartLevel();
-      }
-      interruptionStartedAt = 0;
-      interruptionTimer = null;
-      pausedForInterruption = false;
-    }, PHONE_INTERRUPTION_RESTART_MS);
-  };
-  const handleForeground = () => {
-    if (!interruptionStartedAt) return;
-    const elapsed = Date.now() - interruptionStartedAt;
-    if (interruptionTimer !== null) {
-      window.clearTimeout(interruptionTimer);
-      interruptionTimer = null;
-    }
-    interruptionStartedAt = 0;
-    if (elapsed >= PHONE_INTERRUPTION_RESTART_MS) {
-      if (engine.state === GAME_STATES.PLAYING || engine.state === GAME_STATES.PAUSED) {
-        engine.restartLevel();
-      }
-    } else if (pausedForInterruption && engine.state === GAME_STATES.PAUSED) {
-      engine.resume();
-    }
-    pausedForInterruption = false;
-  };
+  const onBackground = () => session.markBackground();
+  const onForeground = () => session.handleForeground();
 
-  window.addEventListener('blur', handleInterruption);
-  window.addEventListener('focus', handleForeground);
+  window.addEventListener('blur', onBackground);
+  window.addEventListener('pagehide', onBackground);
+  window.addEventListener('beforeunload', onBackground);
+  window.addEventListener('focus', onForeground);
+  window.addEventListener('pageshow', onForeground);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      handleInterruption();
+      onBackground();
     } else {
-      handleForeground();
+      onForeground();
     }
   });
 
@@ -161,6 +140,7 @@ function bootstrap() {
   }
 
   ui.onStateChange(engine.getSnapshot());
+  session.restoreOnLaunch();
   requestAnimationFrame(frame);
 }
 

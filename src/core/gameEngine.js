@@ -9,6 +9,7 @@ import {
   PLAYER_CONFIG,
   PLAYER_X,
   SECOND_CHANCE_RESTART_DELAY,
+  THEME_CONFIG,
   TOTAL_LEVELS,
 } from './constants.js';
 import { ProgressionStore } from './storage.js';
@@ -103,9 +104,6 @@ export class GameEngine {
   openMenu() {
     this.autoRestartTimer = 0;
     this.secondChanceUsed = false;
-    this.pendingLevelTimeBonus = null;
-    this.currentLevelNumber = 1;
-    this.store.resetAllProgress();
     this.setState(GAME_STATES.MENU);
   }
 
@@ -474,6 +472,8 @@ export class GameEngine {
       progression,
       preferences: {
         ...progression.settings,
+        theme: 'cyber',
+        backgroundColor: THEME_CONFIG.cyber.bgTop,
         effectsEnabled: progression.audio.effectsEnabled,
       },
       secondChanceUsed: this.secondChanceUsed,

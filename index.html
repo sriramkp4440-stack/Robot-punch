@@ -64,21 +64,10 @@
           <p class="subtitle">Time your punches. Shatter incoming training bots. Master all 15 arena levels.</p>
           <div class="menu-actions">
             <button id="btn-start" class="btn btn-primary" type="button">START GAME (LEVEL 1)</button>
+            <button id="btn-levels" class="btn btn-secondary" type="button">LEVEL SELECT (15)</button>
           </div>
           <fieldset class="settings-panel">
             <legend>GAME SETTINGS</legend>
-            <label>
-              <span>THEME</span>
-              <select id="pref-theme">
-                <option value="cyber">Clean Neon</option>
-                <option value="ember">Ember</option>
-                <option value="forest">Forest</option>
-              </select>
-            </label>
-            <label>
-              <span>BACKGROUND</span>
-              <input id="pref-background" type="color" aria-label="Arena background color" />
-            </label>
             <label>
               <span>ROBOT AVATAR</span>
               <select id="pref-avatar">
@@ -103,35 +92,26 @@
               <span>MUSIC VOLUME</span>
               <input id="pref-bgm-volume" type="range" min="0" max="1" step="0.05" />
             </label>
-            <div class="bgm-tracks-panel">
-              <div class="bgm-track-row">
-                <label for="pref-bgm-1" class="bgm-track-label">BGM 1 (LVL 1,4,7,10,13)</label>
-                <div class="bgm-track-controls">
-                  <input id="pref-bgm-1" type="file" accept=".mp3,.wav,.ogg,.mpeg,audio/*" />
-                  <span id="status-bgm1" class="bgm-track-status">No file selected</span>
-                </div>
-              </div>
-              <div class="bgm-track-row">
-                <label for="pref-bgm-2" class="bgm-track-label">BGM 2 (LVL 2,5,8,11,14)</label>
-                <div class="bgm-track-controls">
-                  <input id="pref-bgm-2" type="file" accept=".mp3,.wav,.ogg,.mpeg,audio/*" />
-                  <span id="status-bgm2" class="bgm-track-status">No file selected</span>
-                </div>
-              </div>
-              <div class="bgm-track-row">
-                <label for="pref-bgm-3" class="bgm-track-label">BGM 3 (LVL 3,6,9,12,15)</label>
-                <div class="bgm-track-controls">
-                  <input id="pref-bgm-3" type="file" accept=".mp3,.wav,.ogg,.mpeg,audio/*" />
-                  <span id="status-bgm3" class="bgm-track-status">No file selected</span>
-                </div>
-              </div>
-            </div>
           </fieldset>
           <div class="controls-hint">
             <span><strong>Desktop:</strong> A / ← (Left Punch) &bull; D / → (Right Punch) &bull; Space (Smart Punch) &bull; P (Pause)</span>
             <span><strong>Mobile:</strong> Tap LEFT / RIGHT arcade punch pads</span>
           </div>
           <div id="menu-progress-summary" class="progress-summary">Unlocked: Level 1 / 15 &bull; Best Total: 0</div>
+        </div>
+      </section>
+
+      <!-- Level Selection Screen -->
+      <section id="screen-levels" class="overlay-screen" aria-label="Level Select">
+        <div class="panel levels-panel">
+          <div class="panel-header">
+            <h2>SELECT ARENA LEVEL</h2>
+            <div class="panel-header-actions">
+              <button id="btn-levels-continue" class="btn btn-primary" type="button">CONTINUE</button>
+              <button id="btn-levels-back" class="btn btn-ghost" type="button">BACK</button>
+            </div>
+          </div>
+          <div id="level-grid" class="level-grid"></div>
         </div>
       </section>
 
@@ -144,7 +124,8 @@
           <div class="menu-actions">
             <button id="btn-resume" class="btn btn-primary" type="button">RESUME</button>
             <button id="btn-pause-restart" class="btn btn-secondary" type="button">RESTART LEVEL</button>
-            <button id="btn-pause-menu" class="btn btn-ghost" type="button">EXIT GAME</button>
+            <button id="btn-pause-levels" class="btn btn-ghost" type="button">LEVEL SELECT</button>
+            <button id="btn-pause-menu" class="btn btn-ghost" type="button">MAIN MENU</button>
           </div>
         </div>
       </section>
@@ -158,7 +139,7 @@
           <div class="menu-actions">
             <button id="btn-next-level" class="btn btn-primary" type="button">NEXT LEVEL</button>
             <button id="btn-complete-replay" class="btn btn-secondary" type="button">REPLAY</button>
-            <button id="btn-complete-menu" class="btn btn-ghost" type="button">EXIT GAME</button>
+            <button id="btn-complete-levels" class="btn btn-ghost" type="button">LEVEL SELECT</button>
           </div>
         </div>
       </section>
@@ -173,7 +154,8 @@
           <div id="gameover-stats" class="stats-grid"></div>
           <div class="menu-actions">
             <button id="btn-retry" class="btn btn-primary" type="button">SECOND CHANCE: RETRY LEVEL</button>
-            <button id="btn-gameover-menu" class="btn btn-ghost" type="button">EXIT GAME</button>
+            <button id="btn-gameover-levels" class="btn btn-secondary" type="button">LEVEL SELECT</button>
+            <button id="btn-gameover-menu" class="btn btn-ghost" type="button">MAIN MENU</button>
           </div>
         </div>
       </section>
@@ -186,8 +168,8 @@
           <p class="subtitle">All 15 levels conquered. Ultimate Robot Punch mastery achieved.</p>
           <div id="victory-stats" class="stats-grid"></div>
           <div class="menu-actions">
-            <button id="btn-victory-replay" class="btn btn-primary" type="button">PLAY AGAIN (LEVEL 1)</button>
-            <button id="btn-victory-menu" class="btn btn-secondary" type="button">EXIT GAME</button>
+            <button id="btn-victory-levels" class="btn btn-primary" type="button">REPLAY ANY LEVEL</button>
+            <button id="btn-victory-menu" class="btn btn-secondary" type="button">MAIN MENU</button>
           </div>
         </div>
       </section>
