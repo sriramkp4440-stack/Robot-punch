@@ -25,3 +25,11 @@ coverage/
 .env.*
 *.pem
 *.key
+
+# Private / Copyrighted Custom Audio Files
+assets/audio/*.mp3
+assets/audio/*.wav
+assets/audio/*.ogg
+assets/audio/*.m4a
+assets/audio/*.aac
+

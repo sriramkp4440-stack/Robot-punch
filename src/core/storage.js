@@ -13,6 +13,8 @@ export function createDefaultSave() {
     audio: {
       muted: false,
       effectsEnabled: true,
+      bgmEnabled: true,
+      bgmMuted: false,
       bgmVolume: 0.45,
       sfxVolume: 0.75,
     },
@@ -97,6 +99,10 @@ export function sanitizeSaveData(raw) {
     if (typeof raw.audio.effectsEnabled === 'boolean') {
       base.audio.effectsEnabled = raw.audio.effectsEnabled;
     }
+    if (typeof raw.audio.bgmEnabled === 'boolean') {
+      base.audio.bgmEnabled = raw.audio.bgmEnabled;
+    }
+    base.audio.bgmMuted = Boolean(raw.audio.bgmMuted);
     if (Number.isFinite(raw.audio.bgmVolume)) {
       base.audio.bgmVolume = Math.max(0, Math.min(1, Number(raw.audio.bgmVolume)));
     }
@@ -212,6 +218,12 @@ export class ProgressionStore {
     }
     if (typeof partial.effectsEnabled === 'boolean') {
       this.data.audio.effectsEnabled = partial.effectsEnabled;
+    }
+    if (typeof partial.bgmEnabled === 'boolean') {
+      this.data.audio.bgmEnabled = partial.bgmEnabled;
+    }
+    if (typeof partial.bgmMuted === 'boolean') {
+      this.data.audio.bgmMuted = partial.bgmMuted;
     }
     if (Number.isFinite(partial.bgmVolume)) {
       this.data.audio.bgmVolume = Math.max(0, Math.min(1, partial.bgmVolume));

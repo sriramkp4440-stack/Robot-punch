@@ -6,10 +6,11 @@ import { OBJECTIVE_TYPES, getLevelConfig } from '../levels/levelConfigs.js';
  * and post-match summary panels.
  */
 export class UIManager {
-  constructor({ engine, store, audio = null }) {
+  constructor({ engine, store, audio = null, bgm = null }) {
     this.engine = engine;
     this.store = store;
     this.audio = audio;
+    this.bgm = bgm;
 
     this.hudEl = document.getElementById('hud');
     this.touchEl = document.getElementById('touch-controls');
@@ -21,6 +22,7 @@ export class UIManager {
     this.comboEl = document.getElementById('hud-combo');
     this.hpBarsEl = document.getElementById('hud-hp');
     this.muteBtn = document.getElementById('btn-mute');
+    this.bgmMuteBtn = document.getElementById('btn-bgm-mute');
     this.pauseBtn = document.getElementById('btn-pause');
 
     this.screens = {
@@ -36,6 +38,7 @@ export class UIManager {
     this.#bindButtons();
     this.#bindSettings();
     this.syncMuteButton();
+    this.syncBgmStatus();
     this.#syncSettings();
   }
 
@@ -45,6 +48,7 @@ export class UIManager {
     const avatarInput = document.getElementById('pref-avatar');
     const effectsInput = document.getElementById('pref-effects');
     const volumeInput = document.getElementById('pref-sfx-volume');
+    const bgmEnabledInput = document.getElementById('pref-bgm-enabled');
     const bgmVolumeInput = document.getElementById('pref-bgm-volume');
 
     themeInput?.addEventListener('change', () => {
@@ -64,11 +68,38 @@ export class UIManager {
     volumeInput?.addEventListener('input', () => {
       this.store.setAudioSettings({ sfxVolume: Number(volumeInput.value) });
     });
+    bgmEnabledInput?.addEventListener('change', () => {
+      if (this.bgm) {
+        this.bgm.setEnabled(bgmEnabledInput.checked);
+      } else {
+        this.store.setAudioSettings({ bgmEnabled: bgmEnabledInput.checked });
+      }
+      this.syncBgmStatus();
+    });
     bgmVolumeInput?.addEventListener('input', () => {
       const vol = Number(bgmVolumeInput.value);
-      this.store.setAudioSettings({ bgmVolume: vol });
-      this.audio?.setBgmVolume(vol);
+      if (this.bgm) {
+        this.bgm.setVolume(vol);
+      } else {
+        this.store.setAudioSettings({ bgmVolume: vol });
+      }
     });
+
+    const trackInputs = [
+      ['pref-bgm-1', 'bgm1'],
+      ['pref-bgm-2', 'bgm2'],
+      ['pref-bgm-3', 'bgm3'],
+    ];
+    for (const [elId, slotId] of trackInputs) {
+      document.getElementById(elId)?.addEventListener('change', async (event) => {
+        const file = event.target?.files?.[0];
+        if (file && this.bgm) {
+          this.bgm.unlock();
+          await this.bgm.setUserTrackFile(slotId, file);
+          this.syncBgmStatus();
+        }
+      });
+    }
   }
 
   #syncSettings() {
@@ -78,12 +109,14 @@ export class UIManager {
     const avatarInput = document.getElementById('pref-avatar');
     const effectsInput = document.getElementById('pref-effects');
     const volumeInput = document.getElementById('pref-sfx-volume');
+    const bgmEnabledInput = document.getElementById('pref-bgm-enabled');
     const bgmVolumeInput = document.getElementById('pref-bgm-volume');
     if (themeInput) themeInput.value = save.settings.theme;
     if (backgroundInput) backgroundInput.value = save.settings.backgroundColor;
     if (avatarInput) avatarInput.value = save.settings.avatar;
     if (effectsInput) effectsInput.checked = save.audio.effectsEnabled;
     if (volumeInput) volumeInput.value = String(save.audio.sfxVolume);
+    if (bgmEnabledInput) bgmEnabledInput.checked = save.audio.bgmEnabled !== false;
     if (bgmVolumeInput) bgmVolumeInput.value = String(save.audio.bgmVolume);
     this.#applyAppearance();
   }
@@ -132,12 +165,16 @@ export class UIManager {
 
     document.getElementById('btn-mute')?.addEventListener('click', () => {
       if (this.audio) {
-        const muted = this.audio.toggleMute();
-        if (!muted && this.engine.state === GAME_STATES.PLAYING) {
-          this.audio.unlock();
-          this.audio.startBGM();
-        }
+        this.audio.toggleMute();
         this.syncMuteButton();
+      }
+    });
+
+    document.getElementById('btn-bgm-mute')?.addEventListener('click', () => {
+      if (this.bgm) {
+        this.bgm.unlock();
+        this.bgm.toggleMute();
+        this.syncBgmStatus();
       }
     });
   }
@@ -146,7 +183,25 @@ export class UIManager {
     if (!this.muteBtn) return;
     const muted = this.store.getSnapshot().audio.muted;
     this.muteBtn.textContent = muted ? '🔇' : '🔊';
-    this.muteBtn.title = muted ? 'Unmute Audio' : 'Mute Audio';
+    this.muteBtn.title = muted ? 'Unmute Sound Effects' : 'Mute Sound Effects';
+  }
+
+  syncBgmStatus() {
+    if (this.bgmMuteBtn) {
+      const bgmMuted = this.store.getSnapshot().audio.bgmMuted || !this.bgm?.isEnabled();
+      this.bgmMuteBtn.textContent = bgmMuted ? '🚫🎵' : '🎵';
+      this.bgmMuteBtn.title = bgmMuted ? 'Unmute Background Music' : 'Mute Background Music';
+    }
+    if (this.bgm) {
+      for (const slotId of ['bgm1', 'bgm2', 'bgm3']) {
+        const el = document.getElementById(`status-${slotId}`);
+        if (el) {
+          const info = this.bgm.getTrackStatus(slotId);
+          el.textContent = info.label;
+          el.title = info.label;
+        }
+      }
+    }
   }
 
   onStateChange(snap) {

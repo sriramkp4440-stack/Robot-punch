@@ -46,7 +46,8 @@
           <span class="hud-label">PLAYER HP</span>
           <div id="hud-hp" class="hp-bars" aria-label="Player Integrity"></div>
         </div>
-        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio" aria-label="Toggle Audio">🔊</button>
+        <button id="btn-bgm-mute" class="icon-btn" type="button" title="Mute/Unmute Music" aria-label="Toggle Background Music">🎵</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Mute/Unmute Sound Effects" aria-label="Toggle Sound Effects">🔊</button>
         <button id="btn-pause" class="icon-btn" type="button" title="Pause (P / Esc)" aria-label="Pause Game">⏸</button>
       </div>
     </header>
@@ -95,10 +96,37 @@
               <span>EFFECT VOLUME</span>
               <input id="pref-sfx-volume" type="range" min="0" max="1" step="0.05" />
             </label>
+            <label class="settings-checkbox">
+              <span>BACKGROUND MUSIC</span>
+              <input id="pref-bgm-enabled" type="checkbox" />
+            </label>
             <label>
               <span>MUSIC VOLUME</span>
               <input id="pref-bgm-volume" type="range" min="0" max="1" step="0.05" />
             </label>
+            <div class="bgm-tracks-panel">
+              <div class="bgm-track-row">
+                <label for="pref-bgm-1" class="bgm-track-label">BGM 1 (LVL 1,4,7,10,13)</label>
+                <div class="bgm-track-controls">
+                  <input id="pref-bgm-1" type="file" accept=".mp3,.wav,.ogg,audio/*" />
+                  <span id="status-bgm1" class="bgm-track-status">No file selected</span>
+                </div>
+              </div>
+              <div class="bgm-track-row">
+                <label for="pref-bgm-2" class="bgm-track-label">BGM 2 (LVL 2,5,8,11,14)</label>
+                <div class="bgm-track-controls">
+                  <input id="pref-bgm-2" type="file" accept=".mp3,.wav,.ogg,audio/*" />
+                  <span id="status-bgm2" class="bgm-track-status">No file selected</span>
+                </div>
+              </div>
+              <div class="bgm-track-row">
+                <label for="pref-bgm-3" class="bgm-track-label">BGM 3 (LVL 3,6,9,12,15)</label>
+                <div class="bgm-track-controls">
+                  <input id="pref-bgm-3" type="file" accept=".mp3,.wav,.ogg,audio/*" />
+                  <span id="status-bgm3" class="bgm-track-status">No file selected</span>
+                </div>
+              </div>
+            </div>
           </fieldset>
           <div class="controls-hint">
             <span><strong>Desktop:</strong> A / ← (Left Punch) &bull; D / → (Right Punch) &bull; Space (Smart Punch) &bull; P (Pause)</span>

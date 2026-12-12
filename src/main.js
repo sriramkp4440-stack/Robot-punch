@@ -1,4 +1,5 @@
 import { AudioManager } from './audio/audioManager.js';
+import { BackgroundMusicManager } from './audio/backgroundMusicManager.js';
 import { GAME_STATES, LANES, PHONE_INTERRUPTION_RESTART_MS } from './core/constants.js';
 import { GameEngine } from './core/gameEngine.js';
 import { InputManager } from './core/inputManager.js';
@@ -14,15 +15,20 @@ function bootstrap() {
   const renderer = canvas ? new ArenaRenderer(canvas) : null;
   const store = new ProgressionStore();
   const audio = new AudioManager({ store });
+  let ui = null;
+  const bgm = new BackgroundMusicManager({
+    store,
+    onStatusChange: () => ui?.syncBgmStatus(),
+  });
   const engine = new GameEngine({ store });
-  const ui = new UIManager({ engine, store, audio });
+  ui = new UIManager({ engine, store, audio, bgm });
 
-  // Unlock Web Audio cleanly on first user interaction
+  void bgm.initStoredTracks();
+
+  // Unlock both SFX AudioContext and HTML5 BGM playback cleanly on first user interaction
   const unlockAudio = () => {
     audio.unlock();
-    if (engine.state === GAME_STATES.PLAYING) {
-      audio.startBGM();
-    }
+    bgm.unlock();
   };
   window.addEventListener('pointerdown', unlockAudio, { passive: true });
   window.addEventListener('keydown', unlockAudio, { passive: true });
@@ -42,21 +48,35 @@ function bootstrap() {
   input.bindTouchButton(document.getElementById('touch-right'), LANES.RIGHT);
   input.bindCanvasTap(canvas);
 
+  let previousState = engine.state;
+  let previousLevel = engine.currentLevelNumber;
+
   engine.subscribe((eventType, snap, payload) => {
     switch (eventType) {
-      case 'stateChange':
+      case 'stateChange': {
         ui.onStateChange(snap);
         if (snap.state === GAME_STATES.PLAYING) {
-          const lvl = snap.currentLevelNumber;
-          audio.setIntensity(lvl >= 14 ? 'boss' : lvl >= 8 ? 'tense' : 'heroic');
-          audio.startBGM();
+          const isResumingSameLevel =
+            previousState === GAME_STATES.PAUSED && previousLevel === snap.currentLevelNumber;
+          if (isResumingSameLevel) {
+            void bgm.resume();
+          } else {
+            void bgm.playForLevel(snap.currentLevelNumber);
+          }
+        } else if (snap.state === GAME_STATES.PAUSED) {
+          void bgm.pause();
         } else {
-          audio.stopBGM();
+          void bgm.stop(true);
         }
+
+        previousState = snap.state;
+        previousLevel = snap.currentLevelNumber;
+
         if (snap.state === GAME_STATES.LEVEL_COMPLETE) audio.playLevelComplete();
         else if (snap.state === GAME_STATES.VICTORY) audio.playVictory();
         else if (snap.state === GAME_STATES.GAME_OVER) audio.playGameOver();
         break;
+      }
       case 'punch':
         audio.playPunchWhoosh();
         break;
