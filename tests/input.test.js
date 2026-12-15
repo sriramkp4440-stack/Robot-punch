@@ -57,6 +57,7 @@ test('InputManager handles keyboard punches, pause, restart, and cleans up liste
 
 test('InputManager binds touch buttons and left/right canvas taps cleanly', () => {
   const target = createMockTarget();
+  target.PointerEvent = function PointerEvent() {};
   const canvas = createMockTarget();
   canvas.getBoundingClientRect = () => ({ left: 0, width: 800 });
 
@@ -79,4 +80,36 @@ test('InputManager binds touch buttons and left/right canvas taps cleanly', () =
   input.destroy();
   assert.equal(leftBtn.listeners.get('pointerdown').size, 0);
   assert.equal(canvas.listeners.get('pointerdown').size, 0);
+});
+
+test('InputManager uses touchstart fallbacks when Pointer Events are unavailable', () => {
+  const target = createMockTarget();
+  const canvas = createMockTarget();
+  canvas.getBoundingClientRect = () => ({ left: 0, width: 800 });
+
+  const punches = [];
+  const input = new InputManager({
+    target,
+    onPunch: (lane) => punches.push(lane),
+  });
+
+  const leftBtn = createMockTarget();
+  input.bindTouchButton(leftBtn, LANES.LEFT);
+  input.bindCanvasTap(canvas);
+
+  leftBtn.dispatch('touchstart', { preventDefault: () => {} });
+  canvas.dispatch('touchstart', {
+    touches: [{ clientX: 600 }],
+    preventDefault: () => {},
+  });
+  canvas.dispatch('touchstart', {
+    touches: [{ clientX: 150 }],
+    preventDefault: () => {},
+  });
+
+  assert.deepEqual(punches, [LANES.LEFT, LANES.RIGHT, LANES.LEFT]);
+
+  input.destroy();
+  assert.equal(leftBtn.listeners.get('touchstart').size, 0);
+  assert.equal(canvas.listeners.get('touchstart').size, 0);
 });

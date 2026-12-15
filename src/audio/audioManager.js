@@ -65,6 +65,18 @@ export class AudioManager {
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+    // iOS Safari / mobile WebViews require an actual buffer playback inside a user gesture to fully unlock audio output.
+    if (!this.unlocked && typeof this.ctx.createBuffer === 'function' && typeof this.ctx.createBufferSource === 'function') {
+      try {
+        const silentBuffer = this.ctx.createBuffer(1, 1, Math.max(8000, this.ctx.sampleRate || 22050));
+        const source = this.ctx.createBufferSource();
+        source.buffer = silentBuffer;
+        source.connect(this.ctx.destination);
+        source.start(0);
+      } catch {
+        // Ignore if mock/minimal AudioContext does not support BufferSource
+      }
+    }
     this.unlocked = true;
     return true;
   }
@@ -94,6 +106,9 @@ export class AudioManager {
 
   #tone({ freq = 440, endFreq = null, duration = 0.1, type = 'square', gain = 0.2, delay = 0 } = {}) {
     if (this.isMuted() || !this.areEffectsEnabled() || !this.ctx) return;
+    if (this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
+      this.ctx.resume().catch(() => {});
+    }
     const now = this.ctx.currentTime + delay;
     const osc = this.ctx.createOscillator();
     const amp = this.ctx.createGain();

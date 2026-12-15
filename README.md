@@ -44,7 +44,19 @@ Start the built-in zero-dependency static server (or open `index.html` with VS C
 npm start
 ```
 
-Then open `http://127.0.0.1:5500/` in your browser.
+Then open `http://127.0.0.1:5501/` in your browser.
+
+### Play on a phone
+
+1. Keep `npm start` running on the laptop.
+2. Connect the phone and laptop to the same Wi-Fi network.
+3. In the server output, copy the `http://<laptop-IP>:5501/` address shown under
+   "Open this URL on your phone".
+4. Open that address in the phone browser. Use the on-screen `PUNCH LEFT` and
+   `PUNCH RIGHT` controls.
+
+The server listens on the local network by default. If the phone cannot connect,
+allow Node.js through the laptop firewall for private networks.
 
 Run the automated test suite (Node.js 20+):
 

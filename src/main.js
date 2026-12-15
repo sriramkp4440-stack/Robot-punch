@@ -49,7 +49,9 @@ async function bootstrap() {
     audio.unlock();
     bgm.unlock();
   };
+  window.addEventListener('touchstart', unlockAudio, { passive: true });
   window.addEventListener('pointerdown', unlockAudio, { passive: true });
+  window.addEventListener('click', unlockAudio, { passive: true });
   window.addEventListener('keydown', unlockAudio, { passive: true });
 
   const input = new InputManager({
@@ -194,6 +196,7 @@ async function bootstrap() {
         }
         renderer?.render(engine.getSnapshot(), 0);
         session.restoreOnLaunch();
+        engine.openMenu();
       },
     },
   ]);

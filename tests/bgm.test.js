@@ -89,6 +89,21 @@ test('BackgroundMusicManager rotates cleanly across all 15 levels without overla
   assert.equal(current.playCalls, playCountBefore);
 });
 
+test('BackgroundMusicManager starts preloaded BGM synchronously within the first interaction', async () => {
+  const store = new ProgressionStore(createMemoryStorage());
+  const { factory, instances } = createMockAudioFactory();
+  const bgm = new BackgroundMusicManager({ store, createAudio: factory, fadeDurationMs: 0 });
+
+  bgm.setCustomTrackSource('bgm1', 'blob:track1', 'movie1.mp3');
+
+  const playPromise = bgm.playForLevel(1);
+  assert.equal(instances.length, 1);
+  assert.equal(instances[0].playCalls, 1, 'play() must run before any async source resolution');
+
+  assert.equal(await playPromise, true);
+  assert.equal(bgm.isPlaying, true);
+});
+
 test('BackgroundMusicManager pauses and resumes from the exact playback position', async () => {
   const store = new ProgressionStore(createMemoryStorage());
   const { factory } = createMockAudioFactory();
@@ -149,4 +164,71 @@ test('BackgroundMusicManager does not substitute default audio when missing and 
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(bgm.isPlaying, true);
   assert.equal(bgm.activeAudio.paused, false);
+});
+
+test('BackgroundMusicManager transitions synchronously across levels without losing mobile user gesture', async () => {
+  const store = new ProgressionStore(createMemoryStorage());
+  const { factory, instances } = createMockAudioFactory();
+  const bgm = new BackgroundMusicManager({ store, createAudio: factory, fadeDurationMs: 280 });
+
+  bgm.setCustomTrackSource('bgm1', 'blob:track1', 'movie1.mp3');
+  bgm.setCustomTrackSource('bgm2', 'blob:track2', 'movie2.mp3');
+
+  await bgm.playForLevel(1);
+  assert.equal(instances[0].playsInline, true);
+
+  const transitionPromise = bgm.playForLevel(2);
+  assert.equal(instances.length, 2, 'New level audio element must be created synchronously');
+  assert.equal(instances[0].paused, true, 'Previous level track stops synchronously without overlap');
+  assert.equal(instances[1].playCalls, 1, 'play() must execute synchronously inside user gesture');
+
+  await transitionPromise;
+  await bgm.stop(false);
+});
+
+test('AudioManager plays silent unlock buffer for iOS/mobile WebView compatibility', () => {
+  const originalWindow = globalThis.window;
+  let bufferStarted = false;
+  let resumed = false;
+
+  globalThis.window = {
+    AudioContext: class MockAudioContext {
+      constructor() {
+        this.state = 'suspended';
+        this.sampleRate = 44100;
+        this.currentTime = 0;
+        this.destination = {};
+      }
+      createGain() {
+        return { gain: { value: 1, setTargetAtTime() {} }, connect() {} };
+      }
+      createBuffer() {
+        return { getChannelData: () => new Float32Array(1) };
+      }
+      createBufferSource() {
+        return {
+          buffer: null,
+          connect() {},
+          start() {
+            bufferStarted = true;
+          },
+        };
+      }
+      resume() {
+        resumed = true;
+        this.state = 'running';
+        return Promise.resolve();
+      }
+    },
+  };
+
+  try {
+    const audio = new AudioManager({ store: new ProgressionStore(createMemoryStorage()) });
+    assert.equal(audio.unlock(), true);
+    assert.equal(resumed, true);
+    assert.equal(bufferStarted, true);
+    assert.equal(audio.unlocked, true);
+  } finally {
+    globalThis.window = originalWindow;
+  }
 });

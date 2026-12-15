@@ -178,8 +178,23 @@ export class BackgroundMusicManager {
       const { levelNumber } = this.pendingTrackRequest;
       this.pendingTrackRequest = null;
       void this.playForLevel(levelNumber);
-    } else if (this.activeAudio && this.isPaused === false && this.activeAudio.paused && this.isPlaying) {
-      this.#tryPlayAudio(this.activeAudio);
+    } else if (
+      this.activeAudio &&
+      !this.isPaused &&
+      this.activeAudio.paused &&
+      this.isEnabled() &&
+      !this.isMuted() &&
+      (this.isPlaying || this.activeLevel)
+    ) {
+      this.applyVolumeImmediate();
+      void this.#tryPlayAudio(this.activeAudio, this.activeLevel).then((ok) => {
+        if (ok) {
+          this.isPlaying = true;
+          this.applyVolumeImmediate();
+        }
+      });
+    } else if (this.activeLevel && !this.isPaused && !this.activeAudio && this.isEnabled() && !this.isMuted()) {
+      void this.playForLevel(this.activeLevel);
     }
   }
 
@@ -217,7 +232,9 @@ export class BackgroundMusicManager {
 
   applyVolumeImmediate() {
     if (this.activeAudio) {
-      this.activeAudio.volume = this.getEffectiveVolume();
+      const vol = this.getEffectiveVolume();
+      this.activeAudio.volume = vol;
+      this.activeAudio.muted = vol <= 0;
     }
   }
 
@@ -288,7 +305,10 @@ export class BackgroundMusicManager {
     }
 
     const token = ++this.transitionToken;
-    const url = await this.#resolveTrackUrl(targetTrackId);
+    let url = this.#getKnownTrackUrl(targetTrackId);
+    if (url === undefined) {
+      url = await this.#resolveTrackUrl(targetTrackId);
+    }
     if (token !== this.transitionToken) return false;
 
     if (!url) {
@@ -300,15 +320,19 @@ export class BackgroundMusicManager {
       return false;
     }
 
-    await this.#stopCurrentAudio(true);
-    if (token !== this.transitionToken) return false;
+    // Stop any previous track synchronously so the user gesture remains active for audio.play()
+    this.#stopCurrentAudioSync();
 
     const audio = this.createAudio();
     if (!audio) return false;
 
+    const targetVolume = this.getEffectiveVolume();
     audio.src = url;
     audio.loop = true;
     audio.preload = 'auto';
+    audio.playsInline = true;
+    audio.setAttribute?.('playsinline', '');
+    audio.muted = targetVolume <= 0;
     audio.volume = 0;
 
     audio.addEventListener?.('error', () => {
@@ -336,8 +360,21 @@ export class BackgroundMusicManager {
     if (started) {
       this.isPlaying = true;
       await this.#fadeVolume(audio, 0, this.getEffectiveVolume(), this.fadeDurationMs);
+      if (this.activeAudio === audio && !this.isPaused) {
+        audio.muted = this.getEffectiveVolume() <= 0;
+      }
     }
     return started;
+  }
+
+  #getKnownTrackUrl(trackId) {
+    if (this.customTracks[trackId]?.url) {
+      return this.customTracks[trackId].url;
+    }
+    if (Object.prototype.hasOwnProperty.call(this.localAssetCache, trackId)) {
+      return this.localAssetCache[trackId];
+    }
+    return undefined;
   }
 
   async #tryPlayAudio(audio, levelNumber = this.activeLevel) {
@@ -363,7 +400,7 @@ export class BackgroundMusicManager {
    * Pauses active BGM while preserving exact playback position (`currentTime`).
    */
   async pause() {
-    this.transitionToken += 1;
+    const token = ++this.transitionToken;
     this.#cancelFade();
     this.pendingTrackRequest = null;
 
@@ -371,10 +408,13 @@ export class BackgroundMusicManager {
       return false;
     }
 
-    await this.#fadeVolume(this.activeAudio, this.activeAudio.volume ?? 0, 0, Math.min(140, this.fadeDurationMs));
-    this.activeAudio.pause?.();
+    const audio = this.activeAudio;
     this.isPaused = true;
     this.isPlaying = false;
+    await this.#fadeVolume(audio, audio.volume ?? 0, 0, Math.min(140, this.fadeDurationMs));
+    if (token === this.transitionToken && this.isPaused) {
+      audio.pause?.();
+    }
     return true;
   }
 
@@ -390,7 +430,9 @@ export class BackgroundMusicManager {
       return true;
     }
 
+    this.transitionToken += 1;
     this.isPaused = false;
+    this.activeAudio.muted = this.getEffectiveVolume() <= 0;
     const ok = await this.#tryPlayAudio(this.activeAudio, this.activeLevel);
     if (ok) {
       this.isPlaying = true;
@@ -406,6 +448,21 @@ export class BackgroundMusicManager {
     this.activeTrackId = null;
     this.isPlaying = false;
     this.isPaused = false;
+  }
+
+  #stopCurrentAudioSync() {
+    this.#cancelFade();
+    const audio = this.activeAudio;
+    if (!audio) return;
+    this.activeAudio = null;
+    try {
+      audio.volume = 0;
+      audio.muted = true;
+      audio.pause?.();
+      audio.currentTime = 0;
+    } catch {
+      // Ignore cleanup errors on mocked/disposed elements
+    }
   }
 
   async #stopCurrentAudio(fadeOut = true) {

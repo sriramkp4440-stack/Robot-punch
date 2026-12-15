@@ -20,22 +20,72 @@ export class ArenaRenderer {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.bgTime = 0;
+    this.viewport = {
+      viewLeft: 0,
+      viewTop: 0,
+      viewWidth: CANVAS_WIDTH,
+      viewHeight: CANVAS_HEIGHT,
+      viewRight: CANVAS_WIDTH,
+      viewBottom: CANVAS_HEIGHT,
+      isPortrait: false,
+      scale: 1,
+    };
   }
 
   /**
-   * Scales internal backing buffer for crisp HiDPI rendering while
-   * maintaining logical 960x540 coordinates.
+   * Scales internal backing buffer to match CSS display aspect ratio cleanly
+   * with 1:1 uniform world scaling (adapts seamlessly to portrait mobile).
    */
   resizeForDPR() {
     if (!this.canvas || typeof window === 'undefined') return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const targetW = Math.round(CANVAS_WIDTH * dpr);
-    const targetH = Math.round(CANVAS_HEIGHT * dpr);
+    const rect = typeof this.canvas.getBoundingClientRect === 'function'
+      ? this.canvas.getBoundingClientRect()
+      : null;
+    const cssW = rect && rect.width > 20 ? rect.width : CANVAS_WIDTH;
+    const cssH = rect && rect.height > 20 ? rect.height : CANVAS_HEIGHT;
+
+    const targetW = Math.max(1, Math.round(cssW * dpr));
+    const targetH = Math.max(1, Math.round(cssH * dpr));
     if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
       this.canvas.width = targetW;
       this.canvas.height = targetH;
     }
-    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const isPortrait = cssH > cssW * 1.05;
+    let scale;
+    let viewWidth;
+    let viewHeight;
+    let viewLeft;
+    let viewTop;
+
+    if (isPortrait) {
+      viewWidth = 760;
+      scale = cssW / viewWidth;
+      viewHeight = cssH / scale;
+      viewLeft = PLAYER_X - viewWidth / 2;
+      viewTop = Math.min(0, ARENA_FLOOR_Y - viewHeight * 0.6);
+    } else {
+      scale = Math.min(cssW / CANVAS_WIDTH, cssH / CANVAS_HEIGHT);
+      viewWidth = cssW / scale;
+      viewHeight = cssH / scale;
+      viewLeft = (CANVAS_WIDTH - viewWidth) / 2;
+      viewTop = (CANVAS_HEIGHT - viewHeight) / 2;
+    }
+
+    this.viewport = {
+      viewLeft,
+      viewTop,
+      viewWidth,
+      viewHeight,
+      viewRight: viewLeft + viewWidth,
+      viewBottom: viewTop + viewHeight,
+      isPortrait,
+      scale,
+    };
+
+    const totalScale = dpr * scale;
+    this.ctx.setTransform(totalScale, 0, 0, totalScale, -viewLeft * totalScale, -viewTop * totalScale);
   }
 
   render(snapshot, dt = 0.016) {
@@ -59,6 +109,7 @@ export class ArenaRenderer {
     this.#drawBoss(ctx, snapshot.boss || null);
     this.#drawPlayer(ctx, snapshot.player, snapshot.preferences);
     this.#drawParticles(ctx, snapshot.particles || [], snapshot.rings || []);
+    this.#drawOffscreenIndicators(ctx, snapshot);
     this.#drawFloatingTexts(ctx, snapshot.floatingTexts || []);
     this.#drawLevelIntroBanner(ctx, snapshot, theme);
     this.#drawTutorialCue(ctx, snapshot);
@@ -67,50 +118,57 @@ export class ArenaRenderer {
   }
 
   #drawArenaBackground(ctx, snapshot, theme) {
+    const { viewLeft, viewTop, viewWidth, viewRight, viewBottom } = this.viewport;
     const backgroundTop = snapshot.preferences?.backgroundColor || theme.bgTop;
-    const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+    const gradTop = Math.min(0, viewTop - 20);
+    const grad = ctx.createLinearGradient(0, gradTop, 0, Math.max(CANVAS_HEIGHT, viewBottom + 20));
     grad.addColorStop(0, backgroundTop);
     grad.addColorStop(0.76, theme.bgBottom);
     grad.addColorStop(1, theme.bgTop);
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    ctx.fillRect(viewLeft - 24, gradTop, viewWidth + 48, Math.max(CANVAS_HEIGHT, viewBottom + 24) - gradTop);
 
     // Subtle cyber-dojo vertical light columns tinted by active theme
     ctx.save();
     ctx.globalAlpha = 0.05;
     ctx.fillStyle = theme.accent;
-    for (let x = 80; x < CANVAS_WIDTH; x += 160) {
-      ctx.fillRect(x, 0, 2, ARENA_FLOOR_Y);
+    const colStart = Math.floor(viewLeft / 160) * 160 - 80;
+    for (let x = colStart; x <= viewRight + 80; x += 160) {
+      ctx.fillRect(x, gradTop, 2, ARENA_FLOOR_Y - gradTop);
     }
     ctx.restore();
 
     // Horizon & perspective grid floor
+    const floorBottom = Math.max(CANVAS_HEIGHT, viewBottom + 24);
     ctx.fillStyle = theme.bgBottom;
-    ctx.fillRect(0, ARENA_FLOOR_Y, CANVAS_WIDTH, CANVAS_HEIGHT - ARENA_FLOOR_Y);
+    ctx.fillRect(viewLeft - 24, ARENA_FLOOR_Y, viewWidth + 48, floorBottom - ARENA_FLOOR_Y);
 
     ctx.strokeStyle = theme.grid;
     ctx.lineWidth = 1;
-    for (let y = ARENA_FLOOR_Y + 20; y < CANVAS_HEIGHT; y += 26) {
+    for (let y = ARENA_FLOOR_Y + 20; y < floorBottom; y += 26) {
       ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(CANVAS_WIDTH, y);
+      ctx.moveTo(viewLeft - 24, y);
+      ctx.lineTo(viewRight + 24, y);
       ctx.stroke();
     }
 
-    for (let i = -6; i <= 6; i++) {
+    const baseDepth = Math.max(1, CANVAS_HEIGHT - ARENA_FLOOR_Y);
+    const depthRatio = (floorBottom - ARENA_FLOOR_Y) / baseDepth;
+    for (let i = -7; i <= 7; i++) {
       const topX = PLAYER_X + i * 75;
-      const botX = PLAYER_X + i * 130;
+      const baseBotX = PLAYER_X + i * 130;
+      const botX = topX + (baseBotX - topX) * depthRatio;
       ctx.beginPath();
       ctx.moveTo(topX, ARENA_FLOOR_Y);
-      ctx.lineTo(botX, CANVAS_HEIGHT);
+      ctx.lineTo(botX, floorBottom);
       ctx.stroke();
     }
 
     // Dual approach rail track
     ctx.fillStyle = theme.rail;
-    ctx.fillRect(0, ARENA_FLOOR_Y - 5, CANVAS_WIDTH, 8);
+    ctx.fillRect(viewLeft - 24, ARENA_FLOOR_Y - 5, viewWidth + 48, 8);
     ctx.fillStyle = theme.robot;
-    ctx.fillRect(0, ARENA_FLOOR_Y - 2, CANVAS_WIDTH, 2);
+    ctx.fillRect(viewLeft - 24, ARENA_FLOOR_Y - 2, viewWidth + 48, 2);
 
     // Level banner watermark
     if (snapshot.levelTitle) {
@@ -120,7 +178,7 @@ export class ArenaRenderer {
       ctx.fillText(
         `SECTOR ${String(snapshot.currentLevelNumber || 1).padStart(2, '0')} // ${snapshot.levelTitle.toUpperCase()}`,
         PLAYER_X,
-        44
+        Math.max(36, viewTop + 34)
       );
     }
   }
@@ -838,25 +896,60 @@ export class ArenaRenderer {
     if (t <= 0 || !snapshot.levelConfig) return;
 
     const alpha = Math.min(1, t * 1.4);
+    const bannerY = Math.max(58, ARENA_FLOOR_Y - 242);
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.fillStyle = theme.bgTop;
-    ctx.fillRect(PLAYER_X - 240, 128, 480, 74);
+    ctx.fillRect(PLAYER_X - 220, bannerY, 440, 74);
     ctx.strokeStyle = theme.accent;
     ctx.lineWidth = 2;
-    ctx.strokeRect(PLAYER_X - 240, 128, 480, 74);
+    ctx.strokeRect(PLAYER_X - 220, bannerY, 440, 74);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = PALETTE.AMBER;
-    ctx.font = '700 18px Bahnschrift, "Segoe UI", sans-serif';
+    ctx.font = '700 17px Bahnschrift, "Segoe UI", sans-serif';
     ctx.fillText(
       `LEVEL ${String(snapshot.currentLevelNumber).padStart(2, '0')} — ${snapshot.levelTitle.toUpperCase()}`,
       PLAYER_X,
-      158
+      bannerY + 30
     );
     ctx.fillStyle = PALETTE.WHITE;
-    ctx.font = '500 13px Bahnschrift, "Segoe UI", sans-serif';
-    ctx.fillText(snapshot.levelConfig.description, PLAYER_X, 184);
+    ctx.font = '500 12px Bahnschrift, "Segoe UI", sans-serif';
+    ctx.fillText(snapshot.levelConfig.description, PLAYER_X, bannerY + 56);
+    ctx.restore();
+  }
+
+  #drawOffscreenIndicators(ctx, snapshot) {
+    const { viewLeft, viewRight, isPortrait } = this.viewport;
+    if (!isPortrait) return;
+
+    let leftThreat = false;
+    let rightThreat = false;
+    for (const enemy of snapshot.enemies || []) {
+      if (enemy.state === 'defeated') continue;
+      if (enemy.x < viewLeft + 16) leftThreat = true;
+      if (enemy.x > viewRight - 16) rightThreat = true;
+    }
+    if (snapshot.boss && snapshot.boss.hp > 0) {
+      if (snapshot.boss.x < viewLeft + 16) leftThreat = true;
+      if (snapshot.boss.x > viewRight - 16) rightThreat = true;
+    }
+    if (!leftThreat && !rightThreat) return;
+
+    const pulse = 0.55 + 0.45 * Math.sin(this.bgTime * 10);
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    ctx.fillStyle = PALETTE.CORAL;
+    ctx.font = '800 18px Bahnschrift, "Segoe UI", sans-serif';
+    ctx.textBaseline = 'middle';
+    if (leftThreat) {
+      ctx.textAlign = 'left';
+      ctx.fillText('◀ BOT', viewLeft + 14, ARENA_FLOOR_Y - 56);
+    }
+    if (rightThreat) {
+      ctx.textAlign = 'right';
+      ctx.fillText('BOT ▶', viewRight - 14, ARENA_FLOOR_Y - 56);
+    }
     ctx.restore();
   }
 
@@ -877,13 +970,17 @@ export class ArenaRenderer {
 
   #drawTutorialCue(ctx, snapshot) {
     if (snapshot.currentLevelNumber === 1 && snapshot.player?.action === PLAYER_ACTION.IDLE) {
+      const { viewBottom, isPortrait } = this.viewport;
+      const cueY = isPortrait ? Math.min(viewBottom - 26, ARENA_FLOOR_Y + 96) : CANVAS_HEIGHT - 24;
       ctx.fillStyle = 'rgba(244, 247, 255, 0.78)';
       ctx.font = '600 14px Bahnschrift, "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(
-        'PRESS [A / ←] OR [D / →] WHEN A BOT ENTERS THE STRIKE BRACKET',
+        isPortrait
+          ? 'TAP LEFT OR RIGHT WHEN A BOT ENTERS STRIKE ZONE'
+          : 'PRESS [A / ←] OR [D / →] WHEN A BOT ENTERS THE STRIKE BRACKET',
         PLAYER_X,
-        CANVAS_HEIGHT - 24
+        cueY
       );
     }
   }

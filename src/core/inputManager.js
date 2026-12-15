@@ -19,6 +19,7 @@ export class InputManager {
     this.onRestart = onRestart;
     this.target = target;
     this.cleanupCallbacks = [];
+    this.supportsPointerEvents = typeof target?.PointerEvent !== 'undefined';
 
     this._boundKeyDown = this.#handleKeyDown.bind(this);
     if (this.target && typeof this.target.addEventListener === 'function') {
@@ -70,17 +71,29 @@ export class InputManager {
     };
     const onContext = (event) => event.preventDefault();
 
-    element.addEventListener('pointerdown', onDown);
-    element.addEventListener('pointerup', onUp);
-    element.addEventListener('pointercancel', onUp);
-    element.addEventListener('pointerleave', onUp);
+    if (this.supportsPointerEvents) {
+      element.addEventListener('pointerdown', onDown);
+      element.addEventListener('pointerup', onUp);
+      element.addEventListener('pointercancel', onUp);
+      element.addEventListener('pointerleave', onUp);
+    } else {
+      element.addEventListener('touchstart', onDown);
+      element.addEventListener('touchend', onUp);
+      element.addEventListener('touchcancel', onUp);
+    }
     element.addEventListener('contextmenu', onContext);
 
     this.cleanupCallbacks.push(() => {
-      element.removeEventListener('pointerdown', onDown);
-      element.removeEventListener('pointerup', onUp);
-      element.removeEventListener('pointercancel', onUp);
-      element.removeEventListener('pointerleave', onUp);
+      if (this.supportsPointerEvents) {
+        element.removeEventListener('pointerdown', onDown);
+        element.removeEventListener('pointerup', onUp);
+        element.removeEventListener('pointercancel', onUp);
+        element.removeEventListener('pointerleave', onUp);
+      } else {
+        element.removeEventListener('touchstart', onDown);
+        element.removeEventListener('touchend', onUp);
+        element.removeEventListener('touchcancel', onUp);
+      }
       element.removeEventListener('contextmenu', onContext);
     });
   }
@@ -94,17 +107,27 @@ export class InputManager {
     const onDown = (event) => {
       event.preventDefault();
       const rect = canvas.getBoundingClientRect();
-      const relX = event.clientX - rect.left;
+      const clientX = event.touches?.[0]?.clientX ?? event.clientX;
+      if (!Number.isFinite(clientX)) return;
+      const relX = clientX - rect.left;
       const lane = relX < rect.width / 2 ? LANES.LEFT : LANES.RIGHT;
       this.onPunch?.(lane);
     };
     const onContext = (event) => event.preventDefault();
 
-    canvas.addEventListener('pointerdown', onDown);
+    if (this.supportsPointerEvents) {
+      canvas.addEventListener('pointerdown', onDown);
+    } else {
+      canvas.addEventListener('touchstart', onDown);
+    }
     canvas.addEventListener('contextmenu', onContext);
 
     this.cleanupCallbacks.push(() => {
-      canvas.removeEventListener('pointerdown', onDown);
+      if (this.supportsPointerEvents) {
+        canvas.removeEventListener('pointerdown', onDown);
+      } else {
+        canvas.removeEventListener('touchstart', onDown);
+      }
       canvas.removeEventListener('contextmenu', onContext);
     });
   }

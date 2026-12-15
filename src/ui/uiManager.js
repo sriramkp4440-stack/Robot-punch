@@ -24,6 +24,7 @@ export class UIManager {
     this.hpBarsEl = document.getElementById('hud-hp');
     this.muteBtn = document.getElementById('btn-mute');
     this.bgmMuteBtn = document.getElementById('btn-bgm-mute');
+    this.fullscreenBtn = document.getElementById('btn-fullscreen');
     this.pauseBtn = document.getElementById('btn-pause');
 
     this.screens = {
@@ -42,6 +43,7 @@ export class UIManager {
     this.#bindSettings();
     this.syncMuteButton();
     this.syncBgmStatus();
+    this.syncFullscreenButton();
     this.#syncSettings();
   }
 
@@ -126,12 +128,15 @@ export class UIManager {
   #bindButtons() {
     const click = (id, handler) => {
       document.getElementById(id)?.addEventListener('click', () => {
+        this.audio?.unlock();
+        this.bgm?.unlock();
         this.audio?.playUiClick();
         handler();
       });
     };
 
     click('btn-start', () => {
+      this.#requestMobileFullscreen();
       const latestUnlocked = this.store.getSnapshot().unlockedUpTo;
       this.engine.startLevel(latestUnlocked);
     });
@@ -144,6 +149,7 @@ export class UIManager {
       }
     });
     click('btn-levels-continue', () => {
+      this.#requestMobileFullscreen();
       const latestUnlocked = this.store.getSnapshot().unlockedUpTo;
       this.engine.startLevel(latestUnlocked);
     });
@@ -188,12 +194,79 @@ export class UIManager {
     });
 
     document.getElementById('btn-bgm-mute')?.addEventListener('click', () => {
+      this.audio?.unlock();
       if (this.bgm) {
         this.bgm.unlock();
         this.bgm.toggleMute();
         this.syncBgmStatus();
       }
     });
+
+    document.getElementById('btn-fullscreen')?.addEventListener('click', () => {
+      this.audio?.unlock();
+      this.audio?.playUiClick();
+      void this.#toggleFullscreen();
+    });
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('fullscreenchange', () => this.syncFullscreenButton());
+      document.addEventListener('webkitfullscreenchange', () => this.syncFullscreenButton());
+    }
+  }
+
+  #getFullscreenElement() {
+    if (typeof document === 'undefined') return null;
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+
+  #requestMobileFullscreen() {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    const isTouchDevice =
+      Boolean(window.matchMedia?.('(pointer: coarse)').matches) ||
+      (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
+    if (!isTouchDevice || this.#getFullscreenElement()) return;
+
+    const target = document.getElementById('app') || document.documentElement;
+    const req = target?.requestFullscreen || target?.webkitRequestFullscreen;
+    if (typeof req === 'function') {
+      try {
+        const res = req.call(target);
+        if (res && typeof res.catch === 'function') {
+          res.catch(() => {});
+        }
+      } catch {
+        // Ignore fullscreen rejection on browsers like iOS Safari without standard Fullscreen API
+      }
+    }
+  }
+
+  async #toggleFullscreen() {
+    if (typeof document === 'undefined') return;
+    try {
+      if (this.#getFullscreenElement()) {
+        const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+        if (typeof exitFn === 'function') {
+          await exitFn.call(document);
+        }
+      } else {
+        const target = document.getElementById('app') || document.documentElement;
+        const req = target?.requestFullscreen || target?.webkitRequestFullscreen;
+        if (typeof req === 'function') {
+          await req.call(target);
+        }
+      }
+    } catch {
+      // Gracefully ignore browser-enforced fullscreen restrictions
+    } finally {
+      this.syncFullscreenButton();
+    }
+  }
+
+  syncFullscreenButton() {
+    if (!this.fullscreenBtn) return;
+    const isFs = Boolean(this.#getFullscreenElement());
+    this.fullscreenBtn.textContent = isFs ? '🗗' : '⛶';
+    this.fullscreenBtn.title = isFs ? 'Exit Fullscreen' : 'Enter Fullscreen';
   }
 
   syncMuteButton() {
@@ -372,7 +445,10 @@ export class UIManager {
       `;
       if (unlocked) {
         btn.addEventListener('click', () => {
+          this.audio?.unlock();
+          this.bgm?.unlock();
           this.audio?.playUiClick();
+          this.#requestMobileFullscreen();
           this.engine.startLevel(i);
         });
       }

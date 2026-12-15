@@ -72,6 +72,7 @@ html, body {
 .hud {
   width: 100%;
   max-width: 960px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -166,6 +167,7 @@ html, body {
   position: relative;
   width: 100%;
   max-width: 960px;
+  flex-shrink: 0;
   aspect-ratio: 16 / 9;
   max-height: calc(100vh - 150px);
   border-radius: 16px;
@@ -670,6 +672,7 @@ html, body {
 .touch-controls {
   width: 100%;
   max-width: 960px;
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
@@ -719,7 +722,8 @@ html, body {
     font-size: 0.82rem;
   }
   .stage-wrap {
-    max-height: calc(100dvh - 190px);
+    width: min(100%, calc(177.7778dvh - 337.7778px));
+    max-height: none;
   }
   .touch-pad {
     padding: 18px 10px;
@@ -737,6 +741,87 @@ html, body {
   }
 }
 
+@media (max-width: 680px) and (orientation: portrait), (max-width: 540px) and (max-aspect-ratio: 4 / 5) {
+  .arcade-shell {
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+    gap: 0;
+    justify-content: space-between;
+  }
+  .hud {
+    width: 100%;
+    padding: 6px calc(8px + env(safe-area-inset-right, 0px)) 6px calc(8px + env(safe-area-inset-left, 0px));
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+    gap: 4px;
+  }
+  .hud-brand {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .hud-stats {
+    flex: 1 1 auto;
+    gap: 4px;
+  }
+  .hud-pill {
+    padding: 3px 6px;
+    flex: 1 1 auto;
+  }
+  .hud-label {
+    font-size: 0.56rem;
+  }
+  .hud-value {
+    font-size: 0.78rem;
+  }
+  .hud-actions {
+    gap: 4px;
+  }
+  .icon-btn {
+    width: 34px;
+    height: 32px;
+    font-size: 0.92rem;
+  }
+  .stage-wrap {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    aspect-ratio: auto;
+    min-height: 0;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+  .touch-controls {
+    width: 100%;
+    padding: 6px calc(8px + env(safe-area-inset-right, 0px)) 8px calc(8px + env(safe-area-inset-left, 0px));
+    gap: 8px;
+    background: linear-gradient(180deg, rgba(16, 26, 32, 0.86), rgba(10, 15, 20, 0.98));
+  }
+  .touch-pad {
+    min-height: 84px;
+    padding: 16px 10px;
+    font-size: 1rem;
+    border-radius: 12px;
+  }
+  .panel {
+    width: min(94%, 440px);
+    max-height: 88%;
+    padding: 14px;
+  }
+}
+
+#app:fullscreen,
+#app:-webkit-full-screen {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  background: var(--bg-ink);
+}
+
 @media (max-height: 540px) and (orientation: landscape) {
   .arcade-shell {
     padding: 4px 8px;
@@ -746,7 +831,8 @@ html, body {
     padding: 4px 8px;
   }
   .stage-wrap {
-    max-height: calc(100dvh - 118px);
+    width: min(100%, calc(177.7778dvh - 209.7778px));
+    max-height: none;
   }
   .touch-pad {
     padding: 10px;

@@ -12,6 +12,7 @@ import {
 import { GameEngine } from '../src/core/gameEngine.js';
 import { ProgressionStore, createMemoryStorage } from '../src/core/storage.js';
 import { evaluateTimingWindow } from '../src/systems/combatSystem.js';
+import { ArenaRenderer } from '../src/ui/renderer.js';
 
 /**
  * Full 15-level campaign simulation with a hazard-aware timed-punch bot.
@@ -256,5 +257,47 @@ test('All DOM IDs referenced by main.js and uiManager.js exist in index.html', (
   assert.ok(ids.size >= 25);
   for (const id of ids) {
     assert.ok(html.includes(`id="${id}"`), `Missing DOM element id="${id}" in index.html`);
+  }
+});
+
+test('ArenaRenderer computes uniform 1:1 viewport scaling in portrait mobile layout', () => {
+  const originalWindow = globalThis.window;
+  let lastTransform = null;
+  let mockRect = { width: 390, height: 600 };
+
+  globalThis.window = { devicePixelRatio: 2 };
+  const fakeCtx = {
+    setTransform: (...args) => {
+      lastTransform = args;
+    },
+  };
+  const fakeCanvas = {
+    width: 960,
+    height: 540,
+    getContext: () => fakeCtx,
+    getBoundingClientRect: () => mockRect,
+  };
+
+  try {
+    const renderer = new ArenaRenderer(fakeCanvas);
+    renderer.resizeForDPR();
+
+    assert.equal(fakeCanvas.width, 780);
+    assert.equal(fakeCanvas.height, 1200);
+    assert.equal(renderer.viewport.isPortrait, true);
+    assert.equal(renderer.viewport.viewWidth, 760);
+    assert.equal(renderer.viewport.viewLeft, PLAYER_X - 380);
+    assert.ok(Math.abs(lastTransform[0] - lastTransform[3]) < 1e-6, 'X and Y scales must remain uniform');
+
+    // Landscape desktop check
+    mockRect = { width: 960, height: 540 };
+    renderer.resizeForDPR();
+    assert.equal(fakeCanvas.width, 1920);
+    assert.equal(fakeCanvas.height, 1080);
+    assert.equal(renderer.viewport.isPortrait, false);
+    assert.equal(lastTransform[0], 2);
+    assert.equal(lastTransform[3], 2);
+  } finally {
+    globalThis.window = originalWindow;
   }
 });
