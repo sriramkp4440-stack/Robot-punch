@@ -1,12 +1,25 @@
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
-const port = Number(process.env.PORT) || 5500;
-const host = '127.0.0.1';
+const port = Number(process.env.PORT) || 5501;
+const host = process.env.HOST || '0.0.0.0';
+
+function getLanAddresses() {
+  const addresses = [];
+  for (const interfaces of Object.values(os.networkInterfaces())) {
+    for (const network of interfaces || []) {
+      if (network.family === 'IPv4' && !network.internal) {
+        addresses.push(network.address);
+      }
+    }
+  }
+  return [...new Set(addresses)];
+}
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -54,5 +67,12 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(port, host, () => {
-  console.log(`ROBOT PUNCH running at http://${host}:${port}/`);
+  console.log(`ROBOT PUNCH running at http://localhost:${port}/`);
+  const lanAddresses = getLanAddresses();
+  if (lanAddresses.length > 0) {
+    console.log('Open this URL on your phone (same Wi-Fi):');
+    for (const address of lanAddresses) {
+      console.log(`  http://${address}:${port}/`);
+    }
+  }
 });
