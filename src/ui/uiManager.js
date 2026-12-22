@@ -136,9 +136,9 @@ export class UIManager {
     };
 
     click('btn-start', () => {
-      this.#requestMobileFullscreen();
       const latestUnlocked = this.store.getSnapshot().unlockedUpTo;
       this.engine.startLevel(latestUnlocked);
+      this.#requestMobileFullscreen();
     });
     click('btn-levels', () => this.engine.openLevelSelect());
     click('btn-menu-exit', () => {
@@ -149,9 +149,9 @@ export class UIManager {
       }
     });
     click('btn-levels-continue', () => {
-      this.#requestMobileFullscreen();
       const latestUnlocked = this.store.getSnapshot().unlockedUpTo;
       this.engine.startLevel(latestUnlocked);
+      this.#requestMobileFullscreen();
     });
     click('btn-levels-back', () => this.engine.openMenu());
 
@@ -448,8 +448,8 @@ export class UIManager {
           this.audio?.unlock();
           this.bgm?.unlock();
           this.audio?.playUiClick();
-          this.#requestMobileFullscreen();
           this.engine.startLevel(i);
+          this.#requestMobileFullscreen();
         });
       }
       grid.appendChild(btn);

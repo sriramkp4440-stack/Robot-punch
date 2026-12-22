@@ -232,3 +232,38 @@ test('AudioManager plays silent unlock buffer for iOS/mobile WebView compatibili
     globalThis.window = originalWindow;
   }
 });
+
+test('BackgroundMusicManager avoids duplicate play() during unlock, clears activeLevel on stop, and falls back when HEAD is 405', async () => {
+  const store = new ProgressionStore(createMemoryStorage());
+  const { factory, instances } = createMockAudioFactory();
+  const bgm = new BackgroundMusicManager({ store, createAudio: factory, fadeDurationMs: 0 });
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    if (init.method === 'HEAD') {
+      return { ok: false, status: 405 };
+    }
+    return {
+      ok: String(url).includes('11%20bgm.mpeg'),
+      status: String(url).includes('11%20bgm.mpeg') ? 206 : 404,
+      body: { cancel: () => Promise.resolve() },
+    };
+  };
+
+  try {
+    const playPromise = bgm.playForLevel(1);
+    await new Promise((r) => setTimeout(r, 0));
+    bgm.unlock();
+    assert.equal(await playPromise, true);
+    const active = instances.find((a) => !a.paused);
+    assert.ok(active);
+    assert.equal(active.playCalls, 1, 'unlock() must not trigger a duplicate play() call');
+
+    await bgm.stop(false);
+    assert.equal(bgm.activeLevel, null);
+    bgm.unlock();
+    assert.equal(instances.filter((a) => !a.paused).length, 0, 'unlock() after stop() must not restart BGM');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

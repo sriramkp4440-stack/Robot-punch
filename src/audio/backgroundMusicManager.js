@@ -41,6 +41,7 @@ export class BackgroundMusicManager {
     this.isPaused = false;
     this.unlocked = false;
     this.pendingTrackRequest = null; // { levelNumber }
+    this.playInFlight = null;
     this.fadeTimer = null;
     this.transitionToken = 0;
   }
@@ -182,6 +183,7 @@ export class BackgroundMusicManager {
       this.activeAudio &&
       !this.isPaused &&
       this.activeAudio.paused &&
+      this.playInFlight !== this.activeAudio &&
       this.isEnabled() &&
       !this.isMuted() &&
       (this.isPlaying || this.activeLevel)
@@ -268,7 +270,14 @@ export class BackgroundMusicManager {
 
     for (const candidateUrl of candidates) {
       try {
-        const res = await fetch(candidateUrl, { method: 'HEAD' });
+        let res = await fetch(candidateUrl, { method: 'HEAD' });
+        if (res.status === 405 || res.status === 501) {
+          res = await fetch(candidateUrl, {
+            method: 'GET',
+            headers: { Range: 'bytes=0-0' },
+          });
+          res.body?.cancel?.().catch?.(() => {});
+        }
         if (res.ok) {
           this.localAssetCache[trackId] = candidateUrl;
           this.#notifyStatus();
@@ -379,6 +388,7 @@ export class BackgroundMusicManager {
 
   async #tryPlayAudio(audio, levelNumber = this.activeLevel) {
     if (!audio || typeof audio.play !== 'function') return false;
+    this.playInFlight = audio;
     try {
       const maybePromise = audio.play();
       if (maybePromise && typeof maybePromise.then === 'function') {
@@ -393,6 +403,10 @@ export class BackgroundMusicManager {
       }
       this.isPlaying = false;
       return false;
+    } finally {
+      if (this.playInFlight === audio) {
+        this.playInFlight = null;
+      }
     }
   }
 
@@ -444,6 +458,8 @@ export class BackgroundMusicManager {
   async stop(fadeOut = true) {
     this.transitionToken += 1;
     this.pendingTrackRequest = null;
+    this.playInFlight = null;
+    this.activeLevel = null;
     await this.#stopCurrentAudio(fadeOut);
     this.activeTrackId = null;
     this.isPlaying = false;
