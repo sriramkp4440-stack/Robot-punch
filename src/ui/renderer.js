@@ -108,7 +108,7 @@ export class ArenaRenderer {
     this.#drawEnemies(ctx, snapshot.enemies || []);
     this.#drawBoss(ctx, snapshot.boss || null);
     this.#drawPlayer(ctx, snapshot.player, snapshot.preferences);
-    this.#drawParticles(ctx, snapshot.particles || [], snapshot.rings || []);
+    this.#drawParticles(ctx, snapshot.particles || [], snapshot.rings || [], snapshot.beats || []);
     this.#drawOffscreenIndicators(ctx, snapshot);
     this.#drawFloatingTexts(ctx, snapshot.floatingTexts || []);
     this.#drawLevelIntroBanner(ctx, snapshot, theme);
@@ -868,7 +868,34 @@ export class ArenaRenderer {
     ctx.restore();
   }
 
-  #drawParticles(ctx, particles, rings) {
+  #drawParticles(ctx, particles, rings, beats = []) {
+    for (const beat of beats) {
+      const alpha = Math.max(0, beat.ttl / beat.maxTtl);
+      ctx.save();
+      ctx.translate(beat.x, beat.y);
+      ctx.globalAlpha = alpha * 0.9;
+      ctx.strokeStyle = beat.color;
+      ctx.shadowColor = beat.color;
+      ctx.shadowBlur = beat.strong ? 18 : 10;
+      ctx.lineWidth = beat.strong ? 4 : 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, beat.radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const rayCount = beat.strong ? 12 : 8;
+      ctx.lineWidth = beat.strong ? 3 : 2;
+      for (let i = 0; i < rayCount; i++) {
+        const angle = (Math.PI * 2 * i) / rayCount;
+        const inner = beat.radius * 0.72;
+        const outer = beat.radius * (beat.strong ? 1.42 : 1.24);
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
+        ctx.lineTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     for (const r of rings) {
       const alpha = Math.max(0, r.ttl / r.maxTtl);
       ctx.save();

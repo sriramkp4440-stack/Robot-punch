@@ -442,6 +442,10 @@ export class GameEngine {
           count: ev.type === 'defeat' || ev.type === 'bossDefeat' ? 16 : 10,
           ring: ev.judgement === 'PERFECT' || ev.type === 'bossDefeat',
         });
+        this.vfx.beat(ev.x, ev.y + 26, {
+          color,
+          strong: ev.type === 'defeat' || ev.type === 'bossDefeat',
+        });
         this.vfx.addShake(ev.judgement === 'PERFECT' ? 7 : 4);
         if (ev.judgement === 'PERFECT' || ev.type === 'bossDefeat') {
           this.hitStopTimer = 0.036;
@@ -493,6 +497,7 @@ export class GameEngine {
       boss: this.boss,
       particles: this.vfx.particles,
       rings: this.vfx.rings,
+      beats: this.vfx.beats,
       floatingTexts: this.floatingTexts,
       shakeOffset: this.vfx.shakeOffset,
       levelIntroTimer: this.levelIntroTimer,

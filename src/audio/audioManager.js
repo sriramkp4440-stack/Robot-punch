@@ -141,6 +141,7 @@ export class AudioManager {
 
   playHit(isPerfect = false) {
     this.unlock();
+    this.#tone({ freq: 95, endFreq: 45, duration: 0.13, type: 'sine', gain: 0.32 });
     this.#tone({ freq: 180, endFreq: 65, duration: 0.1, type: 'square', gain: 0.24 });
     if (isPerfect) {
       this.#tone({ freq: 780, endFreq: 1180, duration: 0.12, type: 'triangle', gain: 0.2, delay: 0.02 });

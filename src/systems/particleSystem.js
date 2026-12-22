@@ -9,6 +9,7 @@ export class ParticleSystem {
   constructor() {
     this.particles = [];
     this.rings = [];
+    this.beats = [];
     this.shakeIntensity = 0;
     this.shakeOffset = { x: 0, y: 0 };
   }
@@ -16,6 +17,7 @@ export class ParticleSystem {
   reset() {
     this.particles = [];
     this.rings = [];
+    this.beats = [];
     this.shakeIntensity = 0;
     this.shakeOffset = { x: 0, y: 0 };
   }
@@ -56,6 +58,19 @@ export class ParticleSystem {
     }
   }
 
+  beat(x, y, { color = PALETTE.CYAN, strong = false } = {}) {
+    this.beats.push({
+      x,
+      y,
+      radius: strong ? 18 : 12,
+      maxRadius: strong ? 96 : 72,
+      color,
+      strong,
+      ttl: strong ? 0.38 : 0.28,
+      maxTtl: strong ? 0.38 : 0.28,
+    });
+  }
+
   update(dt) {
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
@@ -78,6 +93,18 @@ export class ParticleSystem {
       }
       const prog = 1 - r.ttl / r.maxTtl;
       r.radius = 12 + (r.maxRadius - 12) * prog;
+    }
+
+    for (let i = this.beats.length - 1; i >= 0; i--) {
+      const beat = this.beats[i];
+      beat.ttl -= dt;
+      if (beat.ttl <= 0) {
+        this.beats.splice(i, 1);
+        continue;
+      }
+      const prog = 1 - beat.ttl / beat.maxTtl;
+      beat.radius = (beat.strong ? 18 : 12) +
+        (beat.maxRadius - (beat.strong ? 18 : 12)) * prog;
     }
 
     if (this.shakeIntensity > 0.2) {
